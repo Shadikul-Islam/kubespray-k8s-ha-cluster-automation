@@ -9,7 +9,7 @@ kube_owner: root
 etcd_deployment_type: kubeadm
 cluster_name: cluster.local
 
-# Hardening switches. Kubespray variables; enabling them has NOT been tested with this repo.
+# Hardening switches. Kubespray variables; enabling them has NOT been tested with this setup.
 # kube_encrypt_secret_data: true      # encrypt Secrets at rest in etcd
 # kubernetes_audit: true              # API audit log
 # auto_renew_certificates: true       # monthly kubeadm cert renewal (leaf certs otherwise expire after 1 year without upgrades)

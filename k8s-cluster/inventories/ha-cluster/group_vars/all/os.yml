@@ -11,7 +11,7 @@ ntp_servers:
   - "ntp1.example.internal iburst"
   - "ntp2.example.internal iburst"
 
-# Outbound proxy (UNTESTED with this repo). Kubespray variables; leave unset for direct internet access.
+# Outbound proxy (UNTESTED with this setup). Kubespray variables; leave unset for direct internet access.
 # http_proxy: "http://proxy.example.internal:3128"
 # https_proxy: "http://proxy.example.internal:3128"
 # no_proxy: ".example.internal,10.0.0.0/8"

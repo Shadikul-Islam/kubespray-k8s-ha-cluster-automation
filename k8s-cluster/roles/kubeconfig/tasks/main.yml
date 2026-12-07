@@ -1,0 +1,27 @@
+# Runs on the first control-plane node; writes on the Ansible VM.
+- name: Read admin.conf
+  ansible.builtin.slurp:
+    src: /etc/kubernetes/admin.conf
+  register: kubeconfig_admin
+  no_log: true
+
+- name: Create the kubeconfig directory on the Ansible VM
+  ansible.builtin.file:
+    path: "{{ kubeconfig_dest | expanduser | dirname }}"
+    state: directory
+    mode: "0700"
+  delegate_to: localhost
+  become: false
+
+- name: Write the kubeconfig (server = API endpoint, mode 0600)
+  ansible.builtin.copy:
+    dest: "{{ kubeconfig_dest | expanduser }}"
+    content: "{{ kubeconfig_admin.content | b64decode | regex_replace('(?m)^(\\s*server:\\s*).*$', '\\g<1>' ~ kubeconfig_server | trim) }}"
+    mode: "0600"
+  delegate_to: localhost
+  become: false
+  no_log: true
+
+- name: Show how to use it
+  ansible.builtin.debug:
+    msg: "export KUBECONFIG={{ kubeconfig_dest | expanduser }}   (server {{ kubeconfig_server | trim }})"

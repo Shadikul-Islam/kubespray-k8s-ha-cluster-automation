@@ -6,7 +6,8 @@
 # Credentials and data that must never be committed
 *.vault_pass
 .vault-password*
-kubeconfig*
+/kubeconfig*
+*.kubeconfig
 admin.conf
 *.db
 *.pem
@@ -14,6 +15,7 @@ admin.conf
 id_*
 
 # Editor / tooling
+/.ansible/
 .vscode/
 .idea/
 *.retry

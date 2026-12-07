@@ -9,7 +9,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-# shellcheck source=scripts/lib/load-config.sh
+# shellcheck source=SCRIPTDIR/../scripts/lib/load-config.sh
 source "$REPO_DIR/scripts/lib/load-config.sh"
 load_config "$REPO_DIR"
 

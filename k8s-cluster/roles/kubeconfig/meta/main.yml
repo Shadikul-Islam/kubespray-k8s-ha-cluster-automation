@@ -1,0 +1,11 @@
+galaxy_info:
+  role_name: kubeconfig
+  namespace: k8s_ha_cluster
+  author: kubespray-k8s-ha-cluster-automation maintainers
+  description: Copies the cluster admin kubeconfig to the Ansible VM with the API endpoint as server.
+  license: MIT
+  min_ansible_version: "2.19"
+  platforms:
+    - name: EL
+      versions: ["9"]
+dependencies: []

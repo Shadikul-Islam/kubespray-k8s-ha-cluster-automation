@@ -1,4 +1,4 @@
-# k8s-ha-cluster: the only entrypoint. `make help` lists the targets.
+# kubespray-k8s-ha-cluster-automation/k8s-cluster: the only entrypoint. `make help` lists the targets.
 # Every cluster target takes CLUSTER=<directory in inventories/>. The inventory alone decides the topology:
 # 1 control-plane node = single master, no load balancer; 3+ = HA behind HAProxy + keepalived.
 
@@ -34,7 +34,7 @@ TS            ?= $(shell date +%Y%m%d-%H%M%S)
 export PATH           := $(VENV)/bin:$(CACHE)/bin:$(PATH)
 export ANSIBLE_CONFIG := $(ROOT)/ansible.cfg
 
-# $(call playbook,<file in playbooks/>,<args>)   this repo's playbooks; log in logs/<target>-<cluster>-<time>.log
+# $(call playbook,<file in playbooks/>,<args>)   playbooks in playbooks/; log in logs/<target>-<cluster>-<time>.log
 playbook  = ANSIBLE_LOG_PATH=$(LOG_DIR)/$@-$(CLUSTER)-$(TS).log \
             ansible-playbook -i $(INVENTORY) $(ROOT)/playbooks/$(1) $(if $(LIMIT),--limit=$(LIMIT)) $(2) $(EXTRA)
 # $(call kubespray,<Kubespray playbook>,<args>)  run from the pinned checkout with Kubespray's own ansible.cfg.

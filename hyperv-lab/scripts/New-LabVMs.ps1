@@ -22,7 +22,7 @@
   Only needed when the script is NOT started from \\wsl.localhost\<distro>\... (rare).
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File \\wsl.localhost\<distro>\home\<user>\k8s-kubespray\windows-vm-environment\scripts\New-LabVMs.ps1 -Topology single
+  powershell -ExecutionPolicy Bypass -File \\wsl.localhost\<distro>\home\<user>\kubespray-k8s-ha-cluster-automation\hyperv-lab\scripts\New-LabVMs.ps1 -Topology single
 .EXAMPLE
   ... New-LabVMs.ps1 -Topology ha -Destroy
 #>

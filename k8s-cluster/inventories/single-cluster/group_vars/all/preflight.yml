@@ -1,5 +1,0 @@
-# Lab VMs (2 vCPU, 2.5 GB RAM, 25 GB disk) are below the production minimums in roles/preflight/defaults.
-preflight_min_cpu_control_plane: 2
-preflight_min_memory_mb_control_plane: 2000
-preflight_min_memory_mb_worker: 2000
-preflight_min_var_free_gb: 10

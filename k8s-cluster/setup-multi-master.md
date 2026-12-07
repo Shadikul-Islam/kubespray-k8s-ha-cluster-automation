@@ -17,10 +17,10 @@ Do the steps in order. Each step needs the ones before it.
 
 Every `make` command takes `CLUSTER=ha-cluster`. Run the steps top to bottom; do not skip a "required" one.
 
-| Step | What | Command | Real servers | Lab VMs (windows-vm-environment) |
+| Step | What | Command | Real servers | Lab VMs ([../hyperv-lab/](../hyperv-lab/README.md)) |
 |---|---|---|---|---|
 | 1 | Get the repo, install `git` + `make` | `sudo apt-get install -y git make` | yes | only the install line (repo is there) |
-| 2 | Fill in the inventory | edit `inventories/ha-cluster/` | yes | **skip**: done by windows-vm-environment README 5.2 |
+| 2 | Fill in the inventory | edit `inventories/ha-cluster/` | yes | **skip**: done by ../hyperv-lab/README.md 5.2 |
 | 3 | Check the versions | `versions.yml` | yes | yes (nothing to change) |
 | 4 | Set up Kubespray on the Ansible VM | `make bootstrap` | **yes, required** | **yes, required** |
 | 5 | SSH key + passwordless sudo on the nodes | `make bootstrap-sudo` | yes | **skip**: the VMs have both |
@@ -37,8 +37,8 @@ Install `make` first: `make bootstrap` (step 4) installs everything else, but it
 
 ```bash
 sudo apt-get install -y git make        # EL9: sudo dnf install -y git make
-git clone https://github.com/Shadikul-Islam/k8s-ha-cluster.git ~/k8s-kubespray/k8s-ha-cluster
-cd ~/k8s-kubespray/k8s-ha-cluster
+git clone https://github.com/Shadikul-Islam/kubespray-k8s-ha-cluster-automation.git ~/kubespray-k8s-ha-cluster-automation
+cd ~/kubespray-k8s-ha-cluster-automation/k8s-cluster
 ```
 
 ## 2. Fill in the inventory
@@ -176,4 +176,3 @@ tests/restart/probe.sh "https://$vip:$port/readyz"
 
 The other day-2 commands (upgrade, add-node, remove-node, reset) are listed by `make help`.
 For a second cluster of this kind, pick a new name, e.g. `make new-cluster CLUSTER=ha-cluster-dc2 FROM=ha-cluster`, then edit `inventories/ha-cluster-dc2/`.
-

@@ -1,0 +1,18 @@
+argument_specs:
+  main:
+    short_description: Admin kubeconfig on the Ansible VM
+    description:
+      - Reads C(/etc/kubernetes/admin.conf) from the first control-plane node and writes it to O(kubeconfig_dest) on the
+        Ansible VM, mode 0600, with C(server:) set to O(kubeconfig_server). The Ansible VM usually cannot resolve the
+        API name, so the server is the VIP (HA) or the master IP (single master).
+      - Idempotent (no change when nothing changed). The content is never logged.
+      - admin.conf is full cluster-admin; give people their own credentials.
+      - Replaces the former manual fetch + C(kubectl config set-cluster) steps (tested in the lab); this role is untested.
+    options:
+      kubeconfig_dest:
+        type: path
+        description: Destination on the Ansible VM.
+        default: ~/.kube/<inventory directory name>.conf
+      kubeconfig_server:
+        type: str
+        description: API server URL written into the kubeconfig.

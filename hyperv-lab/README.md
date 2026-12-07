@@ -1,4 +1,4 @@
-# windows-vm-environment
+# hyperv-lab
 
 Creates and destroys local **Oracle Linux 9 VMs on Windows Hyper-V** from a golden image, with one command.
 cloud-init gives each VM:
@@ -6,7 +6,7 @@ cloud-init gives each VM:
 - a login user with passwordless sudo
 - your SSH key
 
-This repository is not concerned with what runs on the VMs. For Kubernetes, see the sibling repo `k8s-ha-cluster`.
+This folder is not concerned with what runs on the VMs. For Kubernetes, see [../k8s-cluster/](../k8s-cluster/).
 
 Where each command runs: **[PS-Admin]** = Windows PowerShell as administrator, **[WSL]** = Ubuntu terminal, **[VM]** = inside a lab VM.
 
@@ -36,7 +36,7 @@ image/        prepare.sh + seal.sh (golden image build), inventory.sh (read-only
 Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All
 ```
 
-**[WSL]** Install the tools for the seed ISOs, and create the SSH key. The repo must be at `~/k8s-kubespray/windows-vm-environment`.
+**[WSL]** Install the tools for the seed ISOs, and create the SSH key. This folder must be at `~/kubespray-k8s-ha-cluster-automation/hyperv-lab`.
 
 ```bash
 sudo apt-get update && sudo apt-get install -y genisoimage openssh-client openssl
@@ -64,7 +64,7 @@ Keep that folder out of OneDrive sync. The folder name is historical; keep it, s
 **[WSL]**
 
 ```bash
-cd ~/k8s-kubespray/windows-vm-environment
+cd ~/kubespray-k8s-ha-cluster-automation/hyperv-lab
 [ -f config/lab.env ] || cp config/lab.env.example config/lab.env
 # put your Windows profile folder (C:\Users\<you>) into the three Windows paths
 win_home="$(powershell.exe -NoProfile -Command '$env:USERPROFILE' | tr -d '\r')"
@@ -81,7 +81,7 @@ Run in **[PS-Admin]**: first 3.1, then **either** 3.2 **or** 3.3.
 
 ### 3.1 Prepare (both topologies)
 
-Lists the VMs and the free RAM, then allows the script for this window and sets `$lab` (this repo's path as Windows sees it).
+Lists the VMs and the free RAM, then allows the script for this window and sets `$lab` (this folder's path as Windows sees it).
 Nothing else may use 192.168.50.11-.13 or .21; stop such VMs with `Stop-VM -Name <name>` (stopping deletes nothing).
 RAM needed: 5.5 GB for single, 8 GB for multi master.
 
@@ -89,7 +89,7 @@ RAM needed: 5.5 GB for single, 8 GB for multi master.
 Get-VM | Select-Object Name, State | Format-Table -AutoSize
 "{0:N1} GB free" -f ((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB)
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
-$lab = (wsl.exe bash -c "wslpath -w ~/k8s-kubespray/windows-vm-environment")
+$lab = (wsl.exe bash -c "wslpath -w ~/kubespray-k8s-ha-cluster-automation/hyperv-lab")
 ```
 
 ### 3.2 Single-cluster VMs (single master)
@@ -146,22 +146,22 @@ done
 
 ## 5. Hand the VMs over
 
-Point the `k8s-ha-cluster` inventory at these VMs. Run in **[WSL]**: **either** 5.1 **or** 5.2, matching the VMs you created.
+Point the `../k8s-cluster/` inventory at these VMs. Run in **[WSL]**: **either** 5.1 **or** 5.2, matching the VMs you created.
 The block makes these changes in the inventory:
 - `hosts.yml`: the VM names and IPs. Use the VM names, otherwise Kubespray renames the hosts.
 - `connection.yml`: the lab key `~/.ssh/k8s_lab`. The user `k8sadmin` is already set there.
 - `os.yml`: NTP management off. The VMs sync time with Oracle Linux's default chrony pool.
 - New `preflight.yml`: lower minimums, because the lab VMs (2 vCPU, 2.5 GB) are below the production sizes.
 
-Then follow the setup guide in `k8s-ha-cluster` (`setup-single-master.md` or `setup-multi-master.md`). Its **Steps at a glance** table has a "Lab VMs" column.
+Then follow the setup guide in `../k8s-cluster/` ([setup-single-master.md](../k8s-cluster/setup-single-master.md) or [setup-multi-master.md](../k8s-cluster/setup-multi-master.md)). Its **Steps at a glance** table has a "Lab VMs" column.
 In short: skip steps 2 and 5 (inventory and `bootstrap-sudo`, already done for the lab), and **do not skip step 4 (`make bootstrap`)**.
 
 ### 5.1 Single-cluster inventory (VMs from 3.2)
 
 ```bash
-cd ~/k8s-kubespray/k8s-ha-cluster/inventories/single-cluster
+cd ~/kubespray-k8s-ha-cluster-automation/k8s-cluster/inventories/single-cluster
 cat > hosts.yml <<'EOF'
-# Single master on the Hyper-V lab VMs (windows-vm-environment, topology single). No load balancer.
+# Single master on the Hyper-V lab VMs (hyperv-lab, topology single). No load balancer.
 all:
   hosts:
     k8s-lab-cp01:
@@ -206,9 +206,9 @@ grep -h "k8s-lab\|key_file\|ntp_enabled\|preflight_min_memory" hosts.yml group_v
 The 3 masters also run workloads (there are no workers). The VIP is `192.168.50.10`.
 
 ```bash
-cd ~/k8s-kubespray/k8s-ha-cluster/inventories/ha-cluster
+cd ~/kubespray-k8s-ha-cluster-automation/k8s-cluster/inventories/ha-cluster
 cat > hosts.yml <<'EOF'
-# Multi master on the Hyper-V lab VMs (windows-vm-environment, topology ha): 3 masters behind HAProxy + keepalived.
+# Multi master on the Hyper-V lab VMs (hyperv-lab, topology ha): 3 masters behind HAProxy + keepalived.
 # No workers: the masters also run workloads (kube_node = the same 3 hosts).
 all:
   hosts:
@@ -283,7 +283,7 @@ Lists the VMs (`k8s-lab-wk01` = single; `k8s-lab-cp02`/`cp03` = multi master), t
 ```powershell
 Get-VM | Select-Object Name, State | Format-Table -AutoSize
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
-$lab = (wsl.exe bash -c "wslpath -w ~/k8s-kubespray/windows-vm-environment")
+$lab = (wsl.exe bash -c "wslpath -w ~/kubespray-k8s-ha-cluster-automation/hyperv-lab")
 ```
 
 ### 6.2 Destroy the single-cluster VMs
@@ -337,7 +337,7 @@ A read-only report prints all of them:
 
 ```bash
 # [WSL]  against any running lab VM
-ssh -i ~/.ssh/k8s_lab k8sadmin@192.168.50.21 'sudo bash -s' < ~/k8s-kubespray/windows-vm-environment/image/inventory.sh
+ssh -i ~/.ssh/k8s_lab k8sadmin@192.168.50.21 'sudo bash -s' < ~/kubespray-k8s-ha-cluster-automation/hyperv-lab/image/inventory.sh
 ```
 
 ### 7.2 What goes into the image
@@ -372,7 +372,7 @@ Start-VM golden-build
 `seal.sh` removes the identity, locks `master1` and powers the VM off.
 
 ```bash
-scp ~/k8s-kubespray/windows-vm-environment/image/prepare.sh ~/k8s-kubespray/windows-vm-environment/image/seal.sh master1@192.168.50.11:/tmp/
+scp ~/kubespray-k8s-ha-cluster-automation/hyperv-lab/image/prepare.sh ~/kubespray-k8s-ha-cluster-automation/hyperv-lab/image/seal.sh master1@192.168.50.11:/tmp/
 ssh -t master1@192.168.50.11 'sudo bash /tmp/prepare.sh && sudo bash /tmp/seal.sh --yes-seal-this-vm'
 ```
 
@@ -424,6 +424,6 @@ These are problems actually seen in this lab:
 ## Status
 
 The scripts are the ones that created the 3-VM lab on 2026-12-03.
-They were then moved into this repo and given new paths and config file names.
+They were then moved into `hyperv-lab/` and given new paths and config file names.
 After the move they were checked with `bash -n`, shellcheck, a functional test of `make-seed.sh`, and PSScriptAnalyzer (PowerShell 7 on Linux).
-**They have not yet been run on Windows from this repository.**
+**They have not yet been run on Windows from this folder.**

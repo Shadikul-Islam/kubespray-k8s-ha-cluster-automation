@@ -1,4 +1,4 @@
-# k8s-ha-cluster
+# k8s-cluster
 
 Builds and operates Kubernetes clusters on Oracle Linux 9 with [Kubespray](https://github.com/kubernetes-sigs/kubespray).
 It covers single-master clusters and multi-master clusters with an HA API endpoint.
@@ -18,13 +18,13 @@ One `Makefile` is the only entrypoint, and every cluster is one Ansible inventor
 - [setup-multi-master.md](setup-multi-master.md): 3 control planes behind a VIP, + workers
 
 To run the day-2 commands (`backup`, `upgrade`, `add-node`, `remove-node`, `reset`), see `make help`.
-Test VMs on Windows Hyper-V: sibling repo `windows-vm-environment`.
+Test VMs on Windows Hyper-V: [../hyperv-lab/](../hyperv-lab/).
 
 ## Layout
 
 ```
 Makefile                      entrypoint: make help
-ansible.cfg                   settings for this repo's playbooks (Kubespray runs with its own ansible.cfg)
+ansible.cfg                   settings for the playbooks in playbooks/ (Kubespray runs with its own ansible.cfg)
 inventories/
   single-cluster/             1 control plane + workers
   ha-cluster/                 3 control planes behind the VIP + workers

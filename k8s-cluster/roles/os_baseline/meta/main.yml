@@ -1,7 +1,7 @@
 galaxy_info:
   role_name: os_baseline
   namespace: k8s_ha_cluster
-  author: k8s-ha-cluster maintainers
+  author: kubespray-k8s-ha-cluster-automation maintainers
   description: Oracle Linux 9 node settings that Kubespray does not manage (firewalld policy, journald, extra packages).
   license: MIT
   min_ansible_version: "2.19"

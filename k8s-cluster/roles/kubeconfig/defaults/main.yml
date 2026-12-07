@@ -1,0 +1,5 @@
+# admin kubeconfig on the Ansible VM, pointing at the API endpoint (VIP:port with HA, the master otherwise).
+kubeconfig_dest: "~/.kube/{{ inventory_dir | basename }}.conf"
+kubeconfig_server: >-
+  {{ 'https://' ~ lb_vip ~ ':' ~ lb_frontend_port if loadbalancer_apiserver is defined
+     else 'https://' ~ hostvars[groups['kube_control_plane'][0]]['ip'] ~ ':' ~ (kube_apiserver_port | default(6443)) }}
