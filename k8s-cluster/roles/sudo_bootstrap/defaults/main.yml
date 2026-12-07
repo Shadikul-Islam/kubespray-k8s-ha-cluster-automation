@@ -1,0 +1,4 @@
+# Passwordless sudo (and optionally the SSH key) for the automation user on freshly installed nodes.
+sudo_bootstrap_user: "{{ ansible_user }}"
+# Public key to add to the user's authorized_keys (path on the Ansible VM). Empty = leave authorized_keys alone.
+sudo_bootstrap_public_key_file: ""

@@ -1,0 +1,8 @@
+- name: Converge os_baseline
+  hosts: all
+  become: true
+  gather_facts: true
+  roles:
+    - role: os_baseline
+      vars:
+        os_firewalld_policy: disabled

@@ -1,0 +1,18 @@
+# Kubespray overrides (names as in Kubespray's inventory/sample/group_vars/k8s_cluster/k8s-cluster.yml).
+kube_network_plugin: cilium
+# Must not overlap any network routed in your company (preflight checks the node subnets).
+kube_pods_subnet: 10.244.0.0/16
+kube_service_addresses: 10.96.0.0/12
+# Cilium's preflight requires root-owned CNI/kube directories (Kubespray default is "kube").
+kube_owner: root
+# etcd as static pods managed by kubeadm, stacked on the control-plane nodes.
+etcd_deployment_type: kubeadm
+cluster_name: cluster.local
+
+# Hardening switches. Kubespray variables; enabling them has NOT been tested with this repo.
+# kube_encrypt_secret_data: true      # encrypt Secrets at rest in etcd
+# kubernetes_audit: true              # API audit log
+# auto_renew_certificates: true       # monthly kubeadm cert renewal (leaf certs otherwise expire after 1 year without upgrades)
+
+# make upgrade: true = Kubespray pauses before upgrading each node and waits for you to confirm.
+upgrade_node_confirm: false

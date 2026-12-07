@@ -1,0 +1,20 @@
+# Read-only checks before anything changes on the nodes. Production minimums; a small test cluster can lower them in its group_vars/all.
+preflight_kubespray_dir: "{{ playbook_dir }}/../.cache/kubespray-{{ kubespray_version }}"
+
+preflight_os_distribution: OracleLinux
+preflight_os_major_version: "9"
+
+preflight_min_cpu_control_plane: 4
+# An 8 GB VM reports about 7.6 GB MemTotal.
+preflight_min_memory_mb_control_plane: 7500
+preflight_min_cpu_worker: 2
+preflight_min_memory_mb_worker: 3500
+# Free space on the filesystem that holds /var (container images, etcd, logs).
+preflight_min_var_free_gb: 20
+
+preflight_check_registry: true
+preflight_registry_url: https://registry.k8s.io/v2/
+preflight_check_vip_free: true
+
+# Set by `make upgrade`: also check that the target versions are one step ahead of the running cluster.
+preflight_upgrade: false

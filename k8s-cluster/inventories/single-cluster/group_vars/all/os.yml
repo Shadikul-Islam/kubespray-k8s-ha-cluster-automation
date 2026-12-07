@@ -1,0 +1,17 @@
+# Node OS policy applied by `make prepare` (role os_baseline) and by Kubespray.
+# firewalld: disabled (tested) | managed (opens only the ports each role needs; UNTESTED - rehearse on a staging cluster first).
+os_firewalld_policy: disabled
+# Kubespray variable. permissive = tested; enforcing is untested with this stack.
+preinstall_selinux_state: permissive
+
+# Time sync (Kubespray variables): chrony configured with your NTP servers before etcd starts.
+ntp_enabled: false
+ntp_manage_config: false
+ntp_servers:
+  - "ntp1.example.internal iburst"
+  - "ntp2.example.internal iburst"
+
+# Outbound proxy (UNTESTED with this repo). Kubespray variables; leave unset for direct internet access.
+# http_proxy: "http://proxy.example.internal:3128"
+# https_proxy: "http://proxy.example.internal:3128"
+# no_proxy: ".example.internal,10.0.0.0/8"

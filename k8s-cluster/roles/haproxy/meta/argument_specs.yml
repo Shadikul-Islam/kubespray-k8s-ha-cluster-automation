@@ -1,0 +1,55 @@
+argument_specs:
+  main:
+    short_description: HAProxy load balancer for the Kubernetes API
+    description:
+      - Runs on every host of group C(lb). Listens on O(haproxy_frontend_port) on all addresses (the keepalived VIP included)
+        and forwards TCP to every host of O(haproxy_backend_group) on O(haproxy_backend_port).
+      - A backend counts as up only when C(GET /readyz) over TLS returns 200. A plain TCP check is not enough, because
+        the apiserver opens its port before it can serve requests.
+      - The config is checked with C(haproxy -c) before it replaces the old one; the previous file is kept as a backup.
+      - Tested on Oracle Linux 9.9 (3-node test cluster, Kubernetes 1.35 and 1.36).
+    options:
+      haproxy_frontend_port:
+        type: int
+        description: Port clients use (the API endpoint is VIP:this port).
+        default: "{{ lb_frontend_port }}"
+      haproxy_backend_port:
+        type: int
+        description: kube-apiserver secure port on the control-plane nodes.
+        default: "{{ lb_backend_port }}"
+      haproxy_backend_group:
+        type: str
+        description: Inventory group whose hosts (their C(ip) variable) are the backends.
+        default: kube_control_plane
+      haproxy_health_uri:
+        type: str
+        description: HTTP path of the health check.
+        default: /readyz
+      haproxy_check_params:
+        type: str
+        description: HAProxy server check options.
+        default: check check-ssl verify none inter 2s fall 2 rise 2 on-marked-down shutdown-sessions
+      haproxy_timeout_connect:
+        type: str
+        default: 5s
+        description: Backend connect timeout.
+      haproxy_timeout_check:
+        type: str
+        default: 3s
+        description: Health-check timeout.
+      haproxy_timeout_client:
+        type: str
+        default: 1h
+        description: Client inactivity timeout (long, for watches and exec streams).
+      haproxy_timeout_server:
+        type: str
+        default: 1h
+        description: Server inactivity timeout.
+      haproxy_maxconn:
+        type: int
+        default: 4000
+        description: Global connection limit.
+      haproxy_stats_socket:
+        type: path
+        default: /var/lib/haproxy/stats
+        description: Local admin socket (root only), for C(show stat).

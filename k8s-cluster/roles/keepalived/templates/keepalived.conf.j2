@@ -1,0 +1,42 @@
+# {{ ansible_managed }}
+global_defs {
+    router_id {{ inventory_hostname }}
+    enable_script_security
+    script_user root
+}
+
+vrrp_script check_haproxy {
+    script "/etc/keepalived/check_haproxy.sh"
+    interval 2
+    fall 2
+    rise 2
+}
+
+vrrp_instance K8S_API {
+    state BACKUP
+    interface {{ keepalived_interface }}
+    virtual_router_id {{ keepalived_vrrp_id }}
+    priority {{ keepalived_priority }}
+    advert_int 1
+{% if keepalived_nopreempt | bool %}
+    nopreempt
+{% endif %}
+{% if keepalived_auth_pass | length > 0 %}
+    authentication {
+        auth_type PASS
+        auth_pass {{ keepalived_auth_pass }}
+    }
+{% endif %}
+    unicast_src_ip {{ hostvars[inventory_hostname]['ip'] }}
+    unicast_peer {
+{% for h in groups['lb'] if h != inventory_hostname %}
+        {{ hostvars[h]['ip'] }}
+{% endfor %}
+    }
+    virtual_ipaddress {
+        {{ keepalived_vip }}/{{ keepalived_vip_prefix }}
+    }
+    track_script {
+        check_haproxy
+    }
+}

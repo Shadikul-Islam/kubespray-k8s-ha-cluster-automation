@@ -1,0 +1,15 @@
+# keepalived: keeps the API VIP on one lb host whose HAProxy accepts connections. Unicast VRRP (no multicast needed).
+keepalived_vip: "{{ lb_vip }}"
+keepalived_vip_prefix: "{{ lb_vip_prefix }}"
+keepalived_vrrp_id: "{{ lb_vrrp_id }}"
+# NIC on the VIP's subnet. Override per host in hosts.yml when the default-route NIC is a different one.
+keepalived_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
+# Highest priority wins. Default: 150, 100, 50, ... in the order of group lb; set it per host in hosts.yml to be explicit.
+keepalived_priority: "{{ 150 - 50 * groups['lb'].index(inventory_hostname) }}"
+# Health check: local TCP connect to the HAProxy frontend. Fails -> this host goes FAULT and the VIP moves.
+keepalived_check_port: "{{ lb_frontend_port }}"
+# false (tested): the VIP returns to the highest-priority host when it recovers (one extra short move).
+# true: the VIP stays where it is after a failover (fewer moves; the holder is then not predictable).
+keepalived_nopreempt: false
+# Optional VRRP password (max 8 chars, clear text on the wire). Empty = no VRRP authentication.
+keepalived_auth_pass: ""

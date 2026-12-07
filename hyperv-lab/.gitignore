@@ -1,0 +1,13 @@
+# Real config and secrets (only *.example is tracked)
+config/lab.env
+config/lab.local.env
+
+# Hyper-V disks and ISOs (images live outside git; GitHub limit is 100 MB per file)
+*.vhdx
+*.avhdx
+*.iso
+
+# Editor, logs, generated Ansible hosts blocks (-InventoryOut)
+.vscode/
+*.log
+hosts.lab-*.yml

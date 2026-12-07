@@ -1,0 +1,15 @@
+# HAProxy in front of the kube-apiservers (TCP mode, HTTPS /readyz health check).
+haproxy_frontend_port: "{{ lb_frontend_port }}"
+haproxy_backend_port: "{{ lb_backend_port }}"
+haproxy_backend_group: kube_control_plane
+haproxy_health_uri: /readyz
+# /readyz over TLS every 2 s; a backend is DOWN after 2 failures and its sessions are cut (measured failover ~9-10 s on the 3-node test cluster).
+haproxy_check_params: "check check-ssl verify none inter 2s fall 2 rise 2 on-marked-down shutdown-sessions"
+haproxy_timeout_connect: 5s
+haproxy_timeout_check: 3s
+# Long client/server timeouts: kubectl watch/exec/logs streams stay open.
+haproxy_timeout_client: 1h
+haproxy_timeout_server: 1h
+haproxy_maxconn: 4000
+# Admin socket, local only (root): echo "show stat" | sudo socat stdio unix-connect:/var/lib/haproxy/stats
+haproxy_stats_socket: /var/lib/haproxy/stats

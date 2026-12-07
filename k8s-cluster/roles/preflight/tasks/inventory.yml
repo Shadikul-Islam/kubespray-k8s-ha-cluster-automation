@@ -1,0 +1,95 @@
+# Checks on the inventory alone (no connection to the nodes).
+- name: Versions are set and well-formed
+  ansible.builtin.assert:
+    that:
+      - kubespray_version is defined
+      - kubespray_version is match('^v\d+\.\d+\.\d+$')
+      - kube_version is defined
+      - kube_version is string
+      - kube_version is match('^\d+\.\d+\.\d+$')
+    fail_msg: >-
+      group_vars/all/versions.yml needs kubespray_version like "v2.32.0" and kube_version like "1.36.4"
+      (quoted, no leading v). Found kubespray_version={{ kubespray_version | default('unset') }},
+      kube_version={{ kube_version | default('unset') }}.
+    quiet: true
+
+- name: Read the Kubernetes versions the pinned Kubespray supports
+  ansible.builtin.set_fact:
+    preflight_supported_kube_versions: >-
+      {{ (lookup('ansible.builtin.file', preflight_kubespray_dir ~ '/roles/kubespray_defaults/vars/main/checksums.yml')
+          | from_yaml)['kubelet_checksums']['amd64'].keys() | map('string') | list }}
+
+- name: Check that the pinned Kubespray supports kube_version
+  ansible.builtin.assert:
+    that: kube_version in preflight_supported_kube_versions
+    fail_msg: >-
+      Kubespray {{ kubespray_version }} supports {{ preflight_supported_kube_versions | last }} -
+      {{ preflight_supported_kube_versions | first }}, not {{ kube_version }}. Change versions.yml.
+    quiet: true
+
+- name: Groups are consistent
+  ansible.builtin.assert:
+    that:
+      - groups.get('kube_control_plane', []) | length >= 1
+      - groups.get('kube_control_plane', []) | length is odd
+      - groups.get('etcd', []) | length is odd
+      - groups.get('etcd', []) | sort == groups.get('kube_control_plane', []) | sort
+      - groups.get('kube_node', []) | length >= 1
+      - groups.get('k8s_cluster', []) | sort == (groups.get('kube_control_plane', []) + groups.get('kube_node', [])) | unique | sort
+    fail_msg: >-
+      Need an odd number (1, 3, 5) of kube_control_plane hosts, etcd = the same hosts (stacked etcd),
+      at least one kube_node host, and k8s_cluster = kube_control_plane + kube_node. Kubespray refuses an even etcd count.
+      Found control plane={{ groups.get('kube_control_plane', []) }}, etcd={{ groups.get('etcd', []) }},
+      nodes={{ groups.get('kube_node', []) }}.
+    quiet: true
+
+- name: Host names, addresses and CIDRs are valid and unique
+  ansible.builtin.assert:
+    that:
+      - groups['k8s_cluster'] | reject('match', '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$') | list == []
+      - groups['k8s_cluster'] | map('extract', hostvars, 'ip') | select('defined') | list | length == groups['k8s_cluster'] | length
+      - groups['k8s_cluster'] | map('extract', hostvars, 'ip') | unique | length == groups['k8s_cluster'] | length
+      - groups['k8s_cluster'] | map('extract', hostvars, 'ansible_host') | unique | length == groups['k8s_cluster'] | length
+      - kube_pods_subnet is ansible.utils.ipv4
+      - kube_pods_subnet == kube_pods_subnet | ansible.utils.ipaddr('network/prefix')
+      - kube_service_addresses is ansible.utils.ipv4
+      - kube_service_addresses == kube_service_addresses | ansible.utils.ipaddr('network/prefix')
+      - kube_pods_subnet is not ansible.utils.subnet_of(kube_service_addresses)
+      - kube_pods_subnet is not ansible.utils.supernet_of(kube_service_addresses)
+      - kube_pods_subnet != kube_service_addresses
+    fail_msg: >-
+      Every host needs a lowercase DNS-label name and its own ip and ansible_host; kube_pods_subnet and
+      kube_service_addresses must be valid CIDRs that do not overlap.
+    quiet: true
+
+- name: Load balancer settings match the topology (HA)
+  ansible.builtin.assert:
+    that:
+      - groups.get('lb', []) | length >= 2
+      - groups['lb'] | difference(groups['kube_control_plane']) == []
+      - lb_vip is defined
+      - lb_vip is ansible.utils.ipv4_address
+      - lb_vip not in (groups['k8s_cluster'] | map('extract', hostvars, 'ip') | list)
+      - lb_vip is not ansible.utils.in_network(kube_pods_subnet)
+      - lb_vip is not ansible.utils.in_network(kube_service_addresses)
+      - lb_vip_prefix is defined and lb_api_fqdn is defined and lb_vrrp_id is defined
+      - lb_frontend_port is defined and lb_backend_port is defined
+      - lb_backend_port | int == kube_apiserver_port | default(6443) | int
+      - loadbalancer_apiserver is defined
+      - groups['lb'] | map('extract', hostvars, 'keepalived_priority') | select('defined') | unique | length
+        == groups['lb'] | map('extract', hostvars, 'keepalived_priority') | select('defined') | list | length
+    fail_msg: >-
+      2+ control-plane nodes need group lb (2+ of the control-plane hosts) and group_vars/all/loadbalancer.yml:
+      a free lb_vip outside the pod/service CIDRs and not a node IP, lb_vip_prefix, lb_api_fqdn, lb_vrrp_id,
+      lb_frontend_port, lb_backend_port (= kube_apiserver_port), loadbalancer_apiserver, and unique keepalived_priority values.
+    quiet: true
+  when: groups['kube_control_plane'] | length > 1
+
+- name: No load balancer settings in a single-master inventory
+  ansible.builtin.assert:
+    that:
+      - groups.get('lb', []) | length == 0
+      - loadbalancer_apiserver is not defined
+    fail_msg: "1 control-plane node: leave group lb empty and do not define loadbalancer_apiserver (no VIP is used)."
+    quiet: true
+  when: groups['kube_control_plane'] | length == 1

@@ -1,0 +1,61 @@
+argument_specs:
+  main:
+    short_description: Read-only pre-build checks
+    description:
+      - Changes nothing (only reads facts, files and command output). Fails early with a message that says what to fix.
+      - "Inventory - versions present and supported by the pinned Kubespray checkout; odd control-plane/etcd count;
+        group consistency; unique names and addresses; non-overlapping CIDRs; load-balancer settings present exactly when
+        there are 2+ control-plane nodes."
+      - "Nodes - Oracle Linux 9; inventory ip present on a NIC; vCPU/RAM/free /var; node subnet vs pod/service CIDRs;
+        VIP inside the lb hosts' subnet; time synchronised; registry reachable."
+      - "Across nodes - same OS release; unique machine-id, product_uuid, MAC; VIP free (or already held by one of our lb hosts)."
+      - "Upgrade (O(preflight_upgrade)) - target Kubernetes at most one minor ahead, Kubespray at most one minor tag ahead."
+      - Inventory checks were run locally against the shipped inventories and deliberately broken copies; node checks are untested on real nodes.
+    options:
+      preflight_kubespray_dir:
+        type: path
+        description: Pinned Kubespray checkout (created by make bootstrap).
+      preflight_os_distribution:
+        type: str
+        default: OracleLinux
+        description: Required C(ansible_distribution).
+      preflight_os_major_version:
+        type: str
+        default: "9"
+        description: Required major release.
+      preflight_min_cpu_control_plane:
+        type: int
+        default: 4
+        description: Minimum vCPUs on control-plane nodes.
+      preflight_min_memory_mb_control_plane:
+        type: int
+        default: 7500
+        description: Minimum MemTotal (MB) on control-plane nodes.
+      preflight_min_cpu_worker:
+        type: int
+        default: 2
+        description: Minimum vCPUs on worker nodes.
+      preflight_min_memory_mb_worker:
+        type: int
+        default: 3500
+        description: Minimum MemTotal (MB) on worker nodes.
+      preflight_min_var_free_gb:
+        type: int
+        default: 20
+        description: Minimum free GB on the filesystem holding /var.
+      preflight_check_registry:
+        type: bool
+        default: true
+        description: Check that the image registry answers (uses http_proxy/https_proxy/no_proxy when set).
+      preflight_registry_url:
+        type: str
+        default: https://registry.k8s.io/v2/
+        description: Registry URL to probe (200 or 401 = reachable).
+      preflight_check_vip_free:
+        type: bool
+        default: true
+        description: Fail when another machine answers on the VIP.
+      preflight_upgrade:
+        type: bool
+        default: false
+        description: Also run the upgrade gate (set by make upgrade).

@@ -1,0 +1,93 @@
+- name: Name the snapshot
+  ansible.builtin.set_fact:
+    etcd_backup_file: "etcd-{{ inventory_dir | basename }}-{{ now(utc=true, fmt='%Y%m%dT%H%M%SZ') }}.db"
+
+- name: Create the temporary snapshot directory on the node
+  ansible.builtin.file:
+    path: "{{ etcd_backup_remote_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Take, verify and fetch the snapshot
+  block:
+    - name: Save the snapshot
+      ansible.builtin.command:
+        argv:
+          - "{{ etcd_backup_bin_dir }}/etcdctl"
+          - --endpoints=https://127.0.0.1:2379
+          - --cacert={{ etcd_backup_cert_dir }}/ca.crt
+          - --cert={{ etcd_backup_cert_dir }}/server.crt
+          - --key={{ etcd_backup_cert_dir }}/server.key
+          - snapshot
+          - save
+          - "{{ etcd_backup_remote_dir }}/{{ etcd_backup_file }}"
+      environment:
+        ETCDCTL_API: "3"
+      changed_when: true
+
+    - name: Verify the snapshot
+      ansible.builtin.command:
+        argv: ["{{ etcd_backup_bin_dir }}/etcdutl", snapshot, status, "{{ etcd_backup_remote_dir }}/{{ etcd_backup_file }}", -w, json]
+      register: etcd_backup_status
+      changed_when: false
+
+    - name: Create the backup directory on the Ansible VM
+      ansible.builtin.file:
+        path: "{{ etcd_backup_local_dir | expanduser }}"
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+      become: false
+
+    - name: Copy the snapshot to the Ansible VM
+      ansible.builtin.fetch:
+        src: "{{ etcd_backup_remote_dir }}/{{ etcd_backup_file }}"
+        dest: "{{ etcd_backup_local_dir | expanduser }}/"
+        flat: true
+
+    - name: Restrict the snapshot file
+      ansible.builtin.file:
+        path: "{{ etcd_backup_local_dir | expanduser }}/{{ etcd_backup_file }}"
+        mode: "0600"
+      delegate_to: localhost
+      become: false
+  always:
+    - name: Remove the snapshot from the node
+      ansible.builtin.file:
+        path: "{{ etcd_backup_remote_dir }}/{{ etcd_backup_file }}"
+        state: absent
+
+- name: Find older snapshots
+  ansible.builtin.find:
+    paths: "{{ etcd_backup_local_dir | expanduser }}"
+    patterns: "etcd-{{ inventory_dir | basename }}-*.db"
+  register: etcd_backup_existing
+  delegate_to: localhost
+  become: false
+
+- name: Delete snapshots beyond the newest etcd_backup_keep
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ (etcd_backup_existing.files | sort(attribute='mtime', reverse=true))[etcd_backup_keep | int :] }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  delegate_to: localhost
+  become: false
+
+- name: Copy the snapshot off the Ansible VM
+  ansible.builtin.command:
+    argv: "{{ etcd_backup_offhost_command | split + [(etcd_backup_local_dir | expanduser) ~ '/' ~ etcd_backup_file] }}"
+  changed_when: true
+  delegate_to: localhost
+  become: false
+  when: etcd_backup_offhost_command | length > 0
+
+- name: Report
+  ansible.builtin.debug:
+    msg: >-
+      {{ etcd_backup_local_dir | expanduser }}/{{ etcd_backup_file }}: revision {{ (etcd_backup_status.stdout | from_json)['revision'] }},
+      {{ (etcd_backup_status.stdout | from_json)['totalKey'] }} keys,
+      {{ ((etcd_backup_status.stdout | from_json)['totalSize'] / 1048576) | round(1) }} MB

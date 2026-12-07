@@ -1,0 +1,104 @@
+# Per-node checks from facts and read-only commands.
+- name: Find this node's network for its inventory ip
+  ansible.builtin.set_fact:
+    preflight_node_network: >-
+      {%- set ns = namespace(net='') -%}
+      {%- for i in ansible_facts['interfaces'] -%}
+        {%- set f = ansible_facts[i | replace('-', '_')] | default({}) -%}
+        {%- if f['ipv4'] is defined and f['ipv4']['address'] == ip -%}
+          {%- set ns.net = (f['ipv4']['address'] ~ '/' ~ f['ipv4']['netmask']) | ansible.utils.ipaddr('network/prefix') -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {{ ns.net }}
+    preflight_is_control_plane: "{{ inventory_hostname in groups['kube_control_plane'] }}"
+    preflight_var_mount: >-
+      {{ (ansible_facts['mounts'] | selectattr('mount', 'equalto', '/var') | list
+          + ansible_facts['mounts'] | selectattr('mount', 'equalto', '/') | list) | first }}
+
+- name: OS, address and size
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['distribution'] == preflight_os_distribution
+      - ansible_facts['distribution_major_version'] == preflight_os_major_version
+      - ip in ansible_facts['all_ipv4_addresses']
+      - ansible_facts['processor_vcpus'] | int >= (preflight_min_cpu_control_plane if preflight_is_control_plane else preflight_min_cpu_worker) | int
+      - ansible_facts['memtotal_mb'] | int >= (preflight_min_memory_mb_control_plane if preflight_is_control_plane else preflight_min_memory_mb_worker) | int
+      - preflight_var_mount['size_available'] | int >= preflight_min_var_free_gb | int * 1024 * 1024 * 1024
+    fail_msg: >-
+      {{ inventory_hostname }}: need {{ preflight_os_distribution }} {{ preflight_os_major_version }} (found
+      {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}), ip {{ ip }} on a NIC
+      (found {{ ansible_facts['all_ipv4_addresses'] }}), at least
+      {{ preflight_min_cpu_control_plane if preflight_is_control_plane else preflight_min_cpu_worker }} vCPU
+      (found {{ ansible_facts['processor_vcpus'] }}),
+      {{ preflight_min_memory_mb_control_plane if preflight_is_control_plane else preflight_min_memory_mb_worker }} MB RAM
+      (found {{ ansible_facts['memtotal_mb'] }}), {{ preflight_min_var_free_gb }} GB free for /var
+      (found {{ (preflight_var_mount['size_available'] / 1073741824) | round(1) }} GB on {{ preflight_var_mount['mount'] }}).
+    quiet: true
+
+- name: Node subnet does not overlap the pod/service CIDRs
+  ansible.builtin.assert:
+    that:
+      - preflight_node_network | length > 0
+      - preflight_node_network is not ansible.utils.subnet_of(kube_pods_subnet)
+      - preflight_node_network is not ansible.utils.supernet_of(kube_pods_subnet)
+      - preflight_node_network != kube_pods_subnet
+      - preflight_node_network is not ansible.utils.subnet_of(kube_service_addresses)
+      - preflight_node_network is not ansible.utils.supernet_of(kube_service_addresses)
+      - preflight_node_network != kube_service_addresses
+    fail_msg: "{{ inventory_hostname }}: node network {{ preflight_node_network }} overlaps {{ kube_pods_subnet }} or {{ kube_service_addresses }}."
+    quiet: true
+
+- name: VIP is in this lb host's subnet
+  ansible.builtin.assert:
+    that: lb_vip is ansible.utils.in_network(preflight_node_network)
+    fail_msg: "{{ inventory_hostname }}: VIP {{ lb_vip }} is not in its network {{ preflight_node_network }}; keepalived cannot hold it."
+    quiet: true
+  when: inventory_hostname in groups.get('lb', [])
+
+- name: Read time sync state
+  ansible.builtin.command: timedatectl show --property=NTPSynchronized --value
+  register: preflight_ntp
+  changed_when: false
+
+- name: Clock is synchronised
+  ansible.builtin.assert:
+    that: preflight_ntp.stdout == 'yes'
+    fail_msg: >-
+      {{ inventory_hostname }}: clock not synchronised (etcd and certificates need correct time). Fix chrony, or set
+      ntp_enabled/ntp_manage_config/ntp_servers so Kubespray configures it.
+    quiet: true
+  when: not (ntp_manage_config | default(false) | bool)
+
+- name: Registry is reachable
+  ansible.builtin.uri:
+    url: "{{ preflight_registry_url }}"
+    status_code: [200, 401]
+    timeout: 10
+  environment:
+    http_proxy: "{{ http_proxy | default('') }}"
+    https_proxy: "{{ https_proxy | default('') }}"
+    no_proxy: "{{ no_proxy | default('') }}"
+  when: preflight_check_registry | bool
+
+- name: Read machine-id
+  ansible.builtin.slurp:
+    src: /etc/machine-id
+  register: preflight_machine_id
+
+- name: Remember node identity
+  ansible.builtin.set_fact:
+    preflight_identity:
+      machine_id: "{{ preflight_machine_id.content | b64decode | trim }}"
+      product_uuid: "{{ ansible_facts['product_uuid'] | default('') }}"
+      mac: "{{ ansible_facts['default_ipv4']['macaddress'] | default('') }}"
+
+- name: Warn about what Kubespray will still change on this node
+  vars:
+    preflight_warnings: >-
+      {{ (['hostname is ' ~ ansible_facts['hostname'] ~ ' (Kubespray renames it to ' ~ inventory_hostname ~ ')']
+          if ansible_facts['hostname'] != inventory_hostname else [])
+         + (['clock not synchronised yet (Kubespray configures NTP)'] if preflight_ntp.stdout != 'yes' else [])
+         + (['swap is on (Kubespray turns it off)'] if ansible_facts['swaptotal_mb'] | int > 0 else []) }}
+  ansible.builtin.debug:
+    msg: "WARNING {{ inventory_hostname }}: {{ preflight_warnings | join('; ') }}"
+  when: preflight_warnings | length > 0

@@ -1,0 +1,32 @@
+# {{ ansible_managed }}
+# Kubernetes API load balancer: *:{{ haproxy_frontend_port }} -> each control-plane node :{{ haproxy_backend_port }}
+global
+    # stdout is captured by journald (journalctl -u haproxy)
+    log stdout format raw local0
+    maxconn {{ haproxy_maxconn }}
+    user haproxy
+    group haproxy
+    stats socket {{ haproxy_stats_socket }} mode 600 level admin
+
+defaults
+    mode tcp
+    log global
+    option tcplog
+    option dontlognull
+    timeout connect {{ haproxy_timeout_connect }}
+    timeout check   {{ haproxy_timeout_check }}
+    timeout client  {{ haproxy_timeout_client }}
+    timeout server  {{ haproxy_timeout_server }}
+
+frontend k8s-api
+    bind *:{{ haproxy_frontend_port }}
+    default_backend k8s-api-servers
+
+backend k8s-api-servers
+    balance roundrobin
+    option httpchk
+    http-check send meth GET uri {{ haproxy_health_uri }}
+    http-check expect status 200
+{% for h in groups[haproxy_backend_group] %}
+    server {{ h }} {{ hostvars[h]['ip'] }}:{{ haproxy_backend_port }} {{ haproxy_check_params }}
+{% endfor %}

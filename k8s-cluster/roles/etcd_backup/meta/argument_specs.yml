@@ -1,0 +1,36 @@
+argument_specs:
+  main:
+    short_description: etcd snapshot backup
+    description:
+      - Runs on the first etcd member (stacked etcd, C(etcd_deployment_type=kubeadm)). Saves a snapshot with the etcdctl
+        Kubespray installs, verifies it with C(etcdutl snapshot status), fetches it to O(etcd_backup_local_dir) (dir 0700,
+        file 0600), removes it from the node (also on failure), keeps the newest O(etcd_backup_keep), and optionally calls
+        O(etcd_backup_offhost_command).
+      - The snapshot holds every Secret. Never commit it; copy it off the Ansible VM.
+      - The manual commands it replaces (snapshot save + etcdutl status + fetch) were tested on the 3-node test cluster; this role is untested.
+        Restoring a live multi-member cluster has never been tested (see Kubespray's recover-control-plane docs).
+    options:
+      etcd_backup_local_dir:
+        type: path
+        description: Directory on the Ansible VM.
+        default: ~/k8s-backups/<inventory directory name>
+      etcd_backup_keep:
+        type: int
+        default: 7
+        description: Number of snapshots to keep for this cluster.
+      etcd_backup_remote_dir:
+        type: path
+        default: /var/lib/etcd-backup
+        description: Temporary directory on the node.
+      etcd_backup_cert_dir:
+        type: path
+        default: /etc/kubernetes/ssl/etcd
+        description: etcd client certificates (kubeadm layout used by Kubespray).
+      etcd_backup_bin_dir:
+        type: path
+        default: /usr/local/bin
+        description: Where etcdctl and etcdutl are installed.
+      etcd_backup_offhost_command:
+        type: str
+        default: ""
+        description: Command run on the Ansible VM with the snapshot path appended. Empty = none.

@@ -1,0 +1,44 @@
+argument_specs:
+  main:
+    short_description: keepalived VIP for the Kubernetes API
+    description:
+      - Runs on every host of group C(lb), after the C(haproxy) role. All instances start as BACKUP; the highest
+        O(keepalived_priority) among healthy hosts takes the VIP. VRRP is unicast between the C(ip) of the lb hosts.
+      - Health check is a local TCP connect to the HAProxy frontend (replaces the former C(pgrep -x haproxy), which
+        passed even when HAProxy was not accepting connections).
+      - The config is checked with C(keepalived -t) before it replaces the old one; the previous file is kept as a backup.
+      - Tested on Oracle Linux 9.9 (3-node test cluster) with preemption on (O(keepalived_nopreempt=false)) and the former pgrep check.
+        The TCP check, C(nopreempt) and VRRP authentication are untested.
+    options:
+      keepalived_vip:
+        type: str
+        description: Virtual IP address.
+        default: "{{ lb_vip }}"
+      keepalived_vip_prefix:
+        type: int
+        description: Prefix length of the VIP.
+        default: "{{ lb_vip_prefix }}"
+      keepalived_vrrp_id:
+        type: int
+        description: VRRP virtual router id (1-255), unique on the L2 segment.
+        default: "{{ lb_vrrp_id }}"
+      keepalived_interface:
+        type: str
+        description: NIC that carries the VIP. Override per host when it is not the default-route NIC.
+        default: "{{ ansible_facts['default_ipv4']['interface'] }}"
+      keepalived_priority:
+        type: int
+        description: VRRP priority (1-254), highest wins. Defaults to 150 minus 50 per position in group C(lb).
+      keepalived_check_port:
+        type: int
+        description: Local port the health check connects to (the HAProxy frontend).
+        default: "{{ lb_frontend_port }}"
+      keepalived_nopreempt:
+        type: bool
+        default: false
+        description: Keep the VIP where it is after a failover instead of moving it back to the highest priority.
+      keepalived_auth_pass:
+        type: str
+        default: ""
+        no_log: true
+        description: Optional VRRP PASS authentication (max 8 chars, clear text). Keep it in ansible-vault.

@@ -1,0 +1,11 @@
+galaxy_info:
+  role_name: preflight
+  namespace: k8s_ha_cluster
+  author: k8s-ha-cluster maintainers
+  description: Read-only checks of the inventory and the nodes before a build, scale-out or upgrade.
+  license: MIT
+  min_ansible_version: "2.19"
+  platforms:
+    - name: EL
+      versions: ["9"]
+dependencies: []

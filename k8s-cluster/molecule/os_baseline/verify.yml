@@ -1,0 +1,15 @@
+- name: Verify os_baseline
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Read the journald drop-in
+      ansible.builtin.slurp:
+        src: /etc/systemd/journald.conf.d/50-k8s-node.conf
+      register: verify_journald
+
+    - name: The journal is persistent and limited
+      ansible.builtin.assert:
+        that:
+          - "'Storage=persistent' in (verify_journald.content | b64decode)"
+          - "'SystemMaxUse=1G' in (verify_journald.content | b64decode)"

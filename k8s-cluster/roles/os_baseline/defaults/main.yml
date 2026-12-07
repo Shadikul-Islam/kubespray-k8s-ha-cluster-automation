@@ -1,0 +1,32 @@
+# OS settings Kubespray does not manage. Kubespray itself handles: swap, kernel modules (overlay, br_netfilter),
+# sysctls (ip_forward, ...), SELinux mode (preinstall_selinux_state), hostname, NTP (ntp_* variables).
+
+# firewalld: "disabled" (stop + disable it; tested) or "managed" (keep it on and open the ports below; untested).
+os_firewalld_policy: disabled
+
+# Ports opened per inventory group when os_firewalld_policy == managed.
+os_firewalld_ports_k8s_cluster:
+  - 10250/tcp          # kubelet API
+  - 4240/tcp           # Cilium health
+  - 8472/udp           # Cilium VXLAN overlay
+  - 30000-32767/tcp    # NodePort services
+  - 30000-32767/udp
+os_firewalld_ports_kube_control_plane:
+  - 6443/tcp           # kube-apiserver
+  - 2379-2380/tcp      # etcd client/peer (stacked etcd)
+  - 10257/tcp          # kube-controller-manager
+  - 10259/tcp          # kube-scheduler
+os_firewalld_ports_lb:
+  - "{{ lb_frontend_port | default(8443) }}/tcp"   # HAProxy frontend
+os_firewalld_extra_ports: []
+# Pod and service traffic must not be filtered between nodes.
+os_firewalld_trusted_sources:
+  - "{{ kube_pods_subnet }}"
+  - "{{ kube_service_addresses }}"
+
+# journald: persistent, size- and age-limited logs (kubelet, containerd, haproxy, keepalived all log there).
+os_journald_system_max_use: 1G
+os_journald_max_retention: 1month
+
+# Extra packages for every node (Kubespray installs what Kubernetes needs).
+os_extra_packages: []

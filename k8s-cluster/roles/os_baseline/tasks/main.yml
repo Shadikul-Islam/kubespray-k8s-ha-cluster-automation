@@ -1,0 +1,44 @@
+- name: Check the firewalld policy value
+  ansible.builtin.assert:
+    that: os_firewalld_policy in ['disabled', 'managed']
+    fail_msg: "os_firewalld_policy must be 'disabled' or 'managed', not '{{ os_firewalld_policy }}'"
+    quiet: true
+
+- name: Install extra packages
+  ansible.builtin.dnf:
+    name: "{{ os_extra_packages }}"
+    state: present
+  when: os_extra_packages | length > 0
+
+- name: Create the journald drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Limit and persist the journal
+  ansible.builtin.template:
+    src: journald.conf.j2
+    dest: /etc/systemd/journald.conf.d/50-k8s-node.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart journald
+
+- name: Read service states
+  ansible.builtin.service_facts:
+
+- name: Stop and disable firewalld
+  ansible.builtin.systemd_service:
+    name: firewalld
+    state: stopped
+    enabled: false
+  when:
+    - os_firewalld_policy == 'disabled'
+    - "'firewalld.service' in ansible_facts['services']"
+
+- name: Open the required ports in firewalld
+  ansible.builtin.include_tasks: firewalld_managed.yml
+  when: os_firewalld_policy == 'managed'

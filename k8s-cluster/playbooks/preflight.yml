@@ -1,0 +1,34 @@
+# Read-only checks. make preflight CLUSTER=<name>
+- name: Check the inventory (no connection to the nodes)
+  hosts: all
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Inventory checks
+      ansible.builtin.include_role:
+        name: preflight
+        tasks_from: inventory.yml
+        apply:
+          run_once: true
+
+- name: Check the nodes
+  hosts: all
+  become: true
+  gather_facts: true
+  any_errors_fatal: true
+  tasks:
+    - name: Node checks
+      ansible.builtin.include_role:
+        name: preflight
+        tasks_from: node.yml
+
+    - name: Cross-node checks
+      ansible.builtin.include_role:
+        name: preflight
+        tasks_from: cluster.yml
+
+    - name: Upgrade checks
+      ansible.builtin.include_role:
+        name: preflight
+        tasks_from: upgrade.yml
+      when: preflight_upgrade | default(false) | bool

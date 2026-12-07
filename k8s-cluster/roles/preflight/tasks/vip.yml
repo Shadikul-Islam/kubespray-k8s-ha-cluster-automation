@@ -1,0 +1,31 @@
+# Included from cluster.yml only when the inventory has lb hosts (HA), so groups['lb'][0] always exists here.
+- name: Check whether an lb host already holds the VIP
+  ansible.builtin.set_fact:
+    preflight_vip_held_by_us: >-
+      {{ groups['lb'] | map('extract', hostvars, ['ansible_facts', 'all_ipv4_addresses']) | select('defined') | flatten
+         | select('equalto', lb_vip) | list | length > 0 }}
+  run_once: true
+
+- name: Probe the VIP from the first lb host (ARP duplicate-address detection + ping)
+  ansible.builtin.shell: |
+    set -o pipefail
+    iface=$(ip -o -4 addr show | awk -v a="{{ hostvars[groups['lb'][0]]['ip'] }}" '{split($4, p, "/")} p[1] == a {print $2}')
+    if ! arping -D -q -c 2 -I "$iface" {{ lb_vip }}; then echo "ARP reply from {{ lb_vip }}"; exit 1; fi
+    if ping -c 2 -W 1 {{ lb_vip }} >/dev/null 2>&1; then echo "ping reply from {{ lb_vip }}"; exit 1; fi
+    echo free
+  args:
+    executable: /bin/bash
+  register: preflight_vip_probe
+  changed_when: false
+  failed_when: false
+  delegate_to: "{{ groups['lb'][0] }}"
+  run_once: true
+  when: not preflight_vip_held_by_us | bool
+
+- name: VIP is free
+  ansible.builtin.assert:
+    that: preflight_vip_probe.rc == 0
+    fail_msg: "VIP {{ lb_vip }} is in use by another machine ({{ preflight_vip_probe.stdout }}). Choose a free address."
+    quiet: true
+  run_once: true
+  when: preflight_vip_probe.rc is defined

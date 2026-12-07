@@ -1,0 +1,33 @@
+# Upgrade gate: the inventory versions may be at most one minor step ahead of what runs now.
+- name: Read the running Kubernetes version
+  ansible.builtin.command: /usr/local/bin/kubectl --kubeconfig /etc/kubernetes/admin.conf version -o json
+  register: preflight_running
+  changed_when: false
+  delegate_to: "{{ groups['kube_control_plane'][0] }}"
+  run_once: true
+
+- name: Read the Kubespray release recorded by the last build/upgrade
+  ansible.builtin.slurp:
+    src: /etc/k8s-ha-cluster/release.yml
+  register: preflight_release
+  failed_when: false
+  delegate_to: "{{ groups['kube_control_plane'][0] }}"
+  run_once: true
+
+- name: Compare running and target versions
+  vars:
+    running: "{{ (preflight_running.stdout | from_json)['serverVersion']['gitVersion'] | regex_replace('^v', '') }}"
+    deployed_kubespray: "{{ ((preflight_release.content | default('') | b64decode | from_yaml) or {}).get('kubespray_version', kubespray_version) }}"
+  ansible.builtin.assert:
+    that:
+      - kube_version is version(running, '>=')
+      - (kube_version.split('.')[1] | int) - (running.split('.')[1] | int) <= 1
+      - kube_version.split('.')[0] == running.split('.')[0]
+      - kubespray_version is version(deployed_kubespray, '>=')
+      - (kubespray_version.split('.')[1] | int) - (deployed_kubespray.split('.')[1] | int) <= 1
+    fail_msg: >-
+      Running Kubernetes {{ running }} (Kubespray {{ deployed_kubespray }}); target {{ kube_version }}
+      (Kubespray {{ kubespray_version }}). Move one Kubernetes minor version and at most one Kubespray minor tag per
+      upgrade, never backwards.
+    success_msg: "Upgrade {{ running }} -> {{ kube_version }}, Kubespray {{ deployed_kubespray }} -> {{ kubespray_version }}"
+  run_once: true

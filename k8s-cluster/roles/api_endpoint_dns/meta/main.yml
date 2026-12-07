@@ -1,0 +1,11 @@
+galaxy_info:
+  role_name: api_endpoint_dns
+  namespace: k8s_ha_cluster
+  author: k8s-ha-cluster maintainers
+  description: Makes the Kubernetes API name resolvable on every node through /etc/hosts.
+  license: MIT
+  min_ansible_version: "2.19"
+  platforms:
+    - name: EL
+      versions: ["9"]
+dependencies: []

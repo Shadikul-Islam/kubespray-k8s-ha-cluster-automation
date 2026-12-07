@@ -1,0 +1,11 @@
+galaxy_info:
+  role_name: haproxy
+  namespace: k8s_ha_cluster
+  author: k8s-ha-cluster maintainers
+  description: HAProxy TCP load balancer in front of the kube-apiservers, with HTTPS /readyz health checks.
+  license: MIT
+  min_ansible_version: "2.19"
+  platforms:
+    - name: EL
+      versions: ["9"]
+dependencies: []

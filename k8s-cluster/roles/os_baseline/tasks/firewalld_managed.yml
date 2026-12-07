@@ -1,0 +1,41 @@
+# UNTESTED: rehearse on a staging cluster before using it in production.
+- name: Install firewalld
+  ansible.builtin.dnf:
+    name: firewalld
+    state: present
+
+- name: Enable and start firewalld
+  ansible.builtin.systemd_service:
+    name: firewalld
+    enabled: true
+    state: started
+
+- name: Open ports for this host's roles
+  ansible.posix.firewalld:
+    port: "{{ item }}"
+    permanent: true
+    immediate: true
+    state: enabled
+  loop: >-
+    {{ (os_firewalld_ports_k8s_cluster if inventory_hostname in groups.get('k8s_cluster', []) else [])
+       + (os_firewalld_ports_kube_control_plane if inventory_hostname in groups.get('kube_control_plane', []) else [])
+       + (os_firewalld_ports_lb if inventory_hostname in groups.get('lb', []) else [])
+       + os_firewalld_extra_ports }}
+
+- name: Trust pod and service networks
+  ansible.posix.firewalld:
+    zone: trusted
+    source: "{{ item }}"
+    permanent: true
+    immediate: true
+    state: enabled
+  loop: "{{ os_firewalld_trusted_sources }}"
+
+- name: Allow VRRP from the other lb hosts
+  ansible.posix.firewalld:
+    rich_rule: 'rule family="ipv4" source address="{{ hostvars[item]["ip"] }}" protocol value="vrrp" accept'
+    permanent: true
+    immediate: true
+    state: enabled
+  loop: "{{ groups.get('lb', []) | difference([inventory_hostname]) }}"
+  when: inventory_hostname in groups.get('lb', [])

@@ -1,0 +1,7 @@
+- name: Converge the load balancer roles
+  hosts: lb
+  become: true
+  gather_facts: true
+  roles:
+    - role: haproxy
+    - role: keepalived

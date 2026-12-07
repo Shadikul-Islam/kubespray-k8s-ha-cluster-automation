@@ -1,0 +1,18 @@
+argument_specs:
+  main:
+    short_description: API endpoint name in /etc/hosts
+    description:
+      - Writes one line C(<address> <name>) to /etc/hosts on every node of group C(k8s_cluster) (HA inventories only).
+        Kubespray v2.32 no longer manages /etc/hosts, and the kubeconfigs on the nodes use the name.
+      - A real DNS record for the same name is preferred for everything outside the nodes; this entry keeps the nodes
+        independent of DNS.
+      - Tested on Oracle Linux 9.9 (3-node test cluster), as the former playbook api-dns.yml.
+    options:
+      api_endpoint_dns_name:
+        type: str
+        description: API endpoint FQDN (Kubespray C(apiserver_loadbalancer_domain_name)).
+        default: "{{ lb_api_fqdn }}"
+      api_endpoint_dns_address:
+        type: str
+        description: Address the name resolves to (the VIP).
+        default: "{{ lb_vip }}"

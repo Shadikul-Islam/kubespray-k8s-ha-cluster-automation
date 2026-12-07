@@ -1,0 +1,2 @@
+# Kubespray add-ons (names as in Kubespray's inventory/sample/group_vars/k8s_cluster/addons.yml). All off by default.
+metrics_server_enabled: false

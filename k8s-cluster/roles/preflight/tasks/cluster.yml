@@ -1,0 +1,19 @@
+# Checks across all nodes (after node.yml gathered their identity).
+- name: Same OS release, unique machine identity
+  ansible.builtin.assert:
+    that:
+      - ansible_play_hosts_all | map('extract', hostvars, ['ansible_facts', 'distribution_version']) | unique | length == 1
+      - ansible_play_hosts_all | map('extract', hostvars, ['preflight_identity', 'machine_id']) | unique | length == ansible_play_hosts_all | length
+      - ansible_play_hosts_all | map('extract', hostvars, ['preflight_identity', 'product_uuid']) | unique | length == ansible_play_hosts_all | length
+      - ansible_play_hosts_all | map('extract', hostvars, ['preflight_identity', 'mac']) | unique | length == ansible_play_hosts_all | length
+    fail_msg: >-
+      All nodes must run the same OS release and have their own machine-id, product_uuid and MAC (cloned VMs often do not).
+      Releases: {{ ansible_play_hosts_all | map('extract', hostvars, ['ansible_facts', 'distribution_version']) | list }}.
+    quiet: true
+  run_once: true
+
+- name: VIP checks (HA inventories only)
+  ansible.builtin.include_tasks: vip.yml
+  when:
+    - groups.get('lb', []) | length > 0
+    - preflight_check_vip_free | bool

@@ -1,0 +1,10 @@
+# Files this cluster keeps on the Ansible VM (the machine that runs make). "~" = home of the user running make.
+# Admin kubeconfig written by `make kubeconfig`, used by `make test`.
+kubeconfig_dest: "~/.kube/{{ inventory_dir | basename }}.conf"
+
+# etcd snapshots from `make backup` (and before every `make upgrade`): folder and how many to keep.
+etcd_backup_local_dir: "~/k8s-backups/{{ inventory_dir | basename }}"
+etcd_backup_keep: 7
+# Copy each snapshot off this machine: a command and its arguments; the snapshot path is appended.
+# Example: "rsync -a --chmod=F600 backup@backup.example.internal:/srv/etcd/"   Empty = keep it on the Ansible VM only.
+etcd_backup_offhost_command: ""

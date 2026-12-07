@@ -1,0 +1,17 @@
+# API load balancer. Does nothing in single-master inventories (group lb empty). make lb CLUSTER=<name>
+- name: HAProxy and keepalived, one lb host at a time (the VIP stays up during re-runs)
+  hosts: lb
+  become: true
+  gather_facts: true
+  serial: 1
+  roles:
+    - role: haproxy
+    - role: keepalived
+
+- name: API endpoint name on every node
+  hosts: k8s_cluster
+  become: true
+  gather_facts: false
+  roles:
+    - role: api_endpoint_dns
+      when: loadbalancer_apiserver is defined

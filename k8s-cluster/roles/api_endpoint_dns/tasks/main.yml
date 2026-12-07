@@ -1,0 +1,9 @@
+# Kubespray v2.32 does not manage /etc/hosts, and kubelet/kubeadm reach the API by this name.
+- name: Map the API endpoint name to its address in /etc/hosts
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '\s{{ api_endpoint_dns_name | regex_escape }}$'
+    line: "{{ api_endpoint_dns_address }} {{ api_endpoint_dns_name }}"
+    owner: root
+    group: root
+    mode: "0644"

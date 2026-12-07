@@ -1,0 +1,3 @@
+# Name and address of the Kubernetes API endpoint, written to /etc/hosts on every node.
+api_endpoint_dns_name: "{{ lb_api_fqdn }}"
+api_endpoint_dns_address: "{{ lb_vip }}"

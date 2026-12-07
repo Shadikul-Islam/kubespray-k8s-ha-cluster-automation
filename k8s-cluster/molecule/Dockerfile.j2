@@ -1,0 +1,5 @@
+# Oracle Linux 9 with systemd, for role tests (privileged container, systemd as PID 1)
+FROM {{ item.image }}
+RUN dnf -y install systemd python3 sudo iproute procps-ng iputils && dnf clean all
+STOPSIGNAL SIGRTMIN+3
+CMD ["/usr/sbin/init"]

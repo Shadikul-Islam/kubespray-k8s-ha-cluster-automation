@@ -1,0 +1,18 @@
+argument_specs:
+  main:
+    short_description: Passwordless sudo for the automation user
+    description:
+      - First contact with a fresh node. Run once with the sudo password (C(make bootstrap-sudo), which passes C(-K));
+        with C(ASK_PASS=1) also with the SSH password, to install O(sudo_bootstrap_public_key_file).
+      - The sudoers drop-in is checked with C(visudo -cf) before it is installed, so a bad file cannot lock sudo.
+      - Check your security policy first; NOPASSWD sudo for an automation account is common but not universal.
+      - The sudoers part was tested on Oracle Linux 9.9 (former playbook bootstrap-sudo.yml); the key installation is untested.
+    options:
+      sudo_bootstrap_user:
+        type: str
+        description: User that gets passwordless sudo.
+        default: "{{ ansible_user }}"
+      sudo_bootstrap_public_key_file:
+        type: path
+        description: Public key file on the Ansible VM to authorize for the user. Empty = skip.
+        default: ""

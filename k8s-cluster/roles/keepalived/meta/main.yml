@@ -1,0 +1,11 @@
+galaxy_info:
+  role_name: keepalived
+  namespace: k8s_ha_cluster
+  author: k8s-ha-cluster maintainers
+  description: keepalived (unicast VRRP) holding the Kubernetes API virtual IP on a host whose HAProxy is serving.
+  license: MIT
+  min_ansible_version: "2.19"
+  platforms:
+    - name: EL
+      versions: ["9"]
+dependencies: []

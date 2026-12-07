@@ -1,0 +1,5 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# keepalived health check: exit 0 when HAProxy accepts TCP connections on its local frontend port.
+# It does not depend on the apiservers, so the VIP exists before the cluster is built (kubeadm init needs it).
+exec /usr/bin/timeout 2 /bin/bash -c '</dev/tcp/127.0.0.1/{{ keepalived_check_port }}'

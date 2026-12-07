@@ -1,0 +1,9 @@
+# etcd snapshot taken on the first etcd member, copied to the Ansible VM, kept N times.
+# Snapshots contain every Secret of the cluster: keep the directory private and copy it off the Ansible VM.
+etcd_backup_local_dir: "~/k8s-backups/{{ inventory_dir | basename }}"
+etcd_backup_keep: 7
+etcd_backup_remote_dir: /var/lib/etcd-backup
+etcd_backup_cert_dir: /etc/kubernetes/ssl/etcd
+etcd_backup_bin_dir: /usr/local/bin
+# Optional command on the Ansible VM, called with the snapshot path as last argument (e.g. an rclone/scp wrapper).
+etcd_backup_offhost_command: ""

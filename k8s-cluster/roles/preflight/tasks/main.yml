@@ -1,0 +1,17 @@
+# Entry points (playbooks/preflight.yml):  inventory.yml (no SSH) -> node.yml (facts) -> cluster.yml (cross-node)
+#                                          -> upgrade.yml (only with preflight_upgrade=true)
+- name: Inventory checks
+  ansible.builtin.include_tasks: inventory.yml
+  args:
+    apply:
+      run_once: true
+
+- name: Node checks
+  ansible.builtin.include_tasks: node.yml
+
+- name: Cross-node checks
+  ansible.builtin.include_tasks: cluster.yml
+
+- name: Upgrade checks
+  ansible.builtin.include_tasks: upgrade.yml
+  when: preflight_upgrade | bool

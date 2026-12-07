@@ -1,0 +1,20 @@
+# Ansible VM state: Kubespray checkouts, virtualenvs, kubectl (make bootstrap)
+/.cache/
+# Run logs (make targets write logs/<target>-<cluster>-<time>.log)
+/logs/
+
+# Credentials and data that must never be committed
+*.vault_pass
+.vault-password*
+kubeconfig*
+admin.conf
+*.db
+*.pem
+*.key
+id_*
+
+# Editor / tooling
+.vscode/
+.idea/
+*.retry
+__pycache__/

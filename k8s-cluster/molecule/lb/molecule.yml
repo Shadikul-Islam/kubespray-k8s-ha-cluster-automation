@@ -1,0 +1,63 @@
+# HAProxy + keepalived on two systemd containers: config valid, services active, VIP on exactly one host.
+# Run: molecule test -s lb   (needs Docker; runs in CI)
+dependency:
+  name: galaxy
+  enabled: false
+driver:
+  name: docker
+platforms:
+  - name: lb1
+    image: oraclelinux:9
+    dockerfile: ../Dockerfile.j2
+    pre_build_image: false
+    privileged: true
+    cgroupns_mode: host
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    command: /usr/sbin/init
+    groups: [lb, kube_control_plane, k8s_cluster]
+    docker_networks:
+      - name: k8s-ha-cluster-lb-test
+        ipam_config:
+          - subnet: 172.30.10.0/24
+    networks:
+      - name: k8s-ha-cluster-lb-test
+        ipv4_address: 172.30.10.11
+  - name: lb2
+    image: oraclelinux:9
+    dockerfile: ../Dockerfile.j2
+    pre_build_image: false
+    privileged: true
+    cgroupns_mode: host
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    command: /usr/sbin/init
+    groups: [lb, kube_control_plane, k8s_cluster]
+    docker_networks:
+      - name: k8s-ha-cluster-lb-test
+        ipam_config:
+          - subnet: 172.30.10.0/24
+    networks:
+      - name: k8s-ha-cluster-lb-test
+        ipv4_address: 172.30.10.12
+provisioner:
+  name: ansible
+  env:
+    ANSIBLE_ROLES_PATH: ${MOLECULE_PROJECT_DIRECTORY}/roles
+  inventory:
+    group_vars:
+      all:
+        lb_vip: 172.30.10.10
+        lb_vip_prefix: 24
+        lb_frontend_port: 8443
+        lb_backend_port: 6443
+        lb_vrrp_id: 51
+    host_vars:
+      lb1:
+        ip: 172.30.10.11
+      lb2:
+        ip: 172.30.10.12
+verifier:
+  name: ansible
+scenario:
+  test_sequence: [dependency, destroy, create, converge, idempotence, verify, destroy]

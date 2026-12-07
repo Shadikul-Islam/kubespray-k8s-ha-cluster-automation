@@ -1,0 +1,42 @@
+- name: Check keepalived settings
+  ansible.builtin.assert:
+    that:
+      - keepalived_vrrp_id | int >= 1
+      - keepalived_vrrp_id | int <= 255
+      - keepalived_priority | int >= 1
+      - keepalived_priority | int <= 254
+      - keepalived_auth_pass | length <= 8
+      - keepalived_interface in ansible_facts['interfaces']
+    fail_msg: "vrrp id 1-255, priority 1-254, auth_pass max 8 chars, and interface {{ keepalived_interface }} must exist on {{ inventory_hostname }}"
+    quiet: true
+
+- name: Install keepalived
+  ansible.builtin.dnf:
+    name: keepalived
+    state: present
+
+- name: Deploy the HAProxy health-check script
+  ansible.builtin.template:
+    src: check_haproxy.sh.j2
+    dest: /etc/keepalived/check_haproxy.sh
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Reload keepalived
+
+- name: Deploy keepalived.conf (syntax-checked before it replaces the old one)
+  ansible.builtin.template:
+    src: keepalived.conf.j2
+    dest: /etc/keepalived/keepalived.conf
+    owner: root
+    group: root
+    mode: "0600"
+    backup: true
+    validate: /usr/sbin/keepalived -t -f %s
+  notify: Reload keepalived
+
+- name: Enable and start keepalived
+  ansible.builtin.systemd_service:
+    name: keepalived
+    enabled: true
+    state: started

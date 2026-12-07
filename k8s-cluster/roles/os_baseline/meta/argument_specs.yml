@@ -1,0 +1,50 @@
+argument_specs:
+  main:
+    short_description: Node OS baseline before Kubespray
+    description:
+      - Applies only what Kubespray v2.32 does not do. Not duplicated on purpose (Kubespray does it in C(cluster.yml)) -
+        swap off + fstab + C(swap.target) masked, C(overlay)/C(br_netfilter), C(ip_forward) and kubelet sysctls,
+        SELinux mode (C(preinstall_selinux_state)), hostname = inventory name, chrony (C(ntp_enabled), C(ntp_servers)).
+      - firewalld C(disabled) is the tested setup. C(managed) opens per-role ports, trusts the pod and service CIDRs and
+        allows VRRP between lb hosts; it is untested.
+      - journald drop-in and the firewalld C(disabled) path are idempotent; tested only by lint and syntax check so far.
+    options:
+      os_firewalld_policy:
+        type: str
+        choices: [disabled, managed]
+        default: disabled
+        description: What to do with firewalld.
+      os_firewalld_ports_k8s_cluster:
+        type: list
+        elements: str
+        description: Ports opened on every Kubernetes node (managed mode).
+      os_firewalld_ports_kube_control_plane:
+        type: list
+        elements: str
+        description: Ports opened on control-plane nodes (managed mode).
+      os_firewalld_ports_lb:
+        type: list
+        elements: str
+        description: Ports opened on lb hosts (managed mode).
+      os_firewalld_extra_ports:
+        type: list
+        elements: str
+        default: []
+        description: Additional ports for every host (managed mode).
+      os_firewalld_trusted_sources:
+        type: list
+        elements: str
+        description: CIDRs added to the trusted zone (managed mode); defaults to the pod and service CIDRs.
+      os_journald_system_max_use:
+        type: str
+        default: 1G
+        description: journald SystemMaxUse.
+      os_journald_max_retention:
+        type: str
+        default: 1month
+        description: journald MaxRetentionSec.
+      os_extra_packages:
+        type: list
+        elements: str
+        default: []
+        description: Extra dnf packages for every node.

@@ -1,0 +1,44 @@
+- name: Verify the load balancer
+  hosts: lb
+  become: true
+  gather_facts: false
+  tasks:
+    - name: HAProxy accepts its config
+      ansible.builtin.command: /usr/sbin/haproxy -c -f /etc/haproxy/haproxy.cfg
+      changed_when: false
+
+    - name: Read service states
+      ansible.builtin.service_facts:
+
+    - name: HAProxy and keepalived are running
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['services']['haproxy.service']['state'] == 'running'
+          - ansible_facts['services']['keepalived.service']['state'] == 'running'
+
+    - name: The keepalived health check passes (HAProxy frontend accepts connections)
+      ansible.builtin.command: /etc/keepalived/check_haproxy.sh
+      changed_when: false
+
+    - name: Wait for VRRP to settle
+      ansible.builtin.pause:
+        seconds: 5
+
+    - name: Read IPv4 addresses
+      ansible.builtin.command: ip -4 -o addr show
+      register: verify_addrs
+      changed_when: false
+
+    - name: Note whether this host holds the VIP
+      ansible.builtin.set_fact:
+        verify_has_vip: "{{ (' ' ~ lb_vip ~ '/') in verify_addrs.stdout }}"
+
+    - name: The VIP is on exactly one host, the one with the highest priority
+      ansible.builtin.assert:
+        that:
+          - holders | length == 1
+          - holders[0] == 'lb1'
+        fail_msg: "VIP {{ lb_vip }} holders: {{ holders }}"
+      vars:
+        holders: "{{ ansible_play_hosts | map('extract', hostvars) | selectattr('verify_has_vip') | map(attribute='inventory_hostname') | list }}"
+      run_once: true

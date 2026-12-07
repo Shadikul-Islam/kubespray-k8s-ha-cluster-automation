@@ -1,0 +1,7 @@
+# OS settings Kubespray does not manage. make prepare CLUSTER=<name>
+- name: Node OS baseline
+  hosts: k8s_cluster
+  become: true
+  gather_facts: true
+  roles:
+    - role: os_baseline

@@ -1,0 +1,8 @@
+profile: production
+exclude_paths:
+  - .cache/
+  - .github/
+  - tests/restart/workload.yaml
+# Kubespray's variable names (kube_*, loadbalancer_apiserver, ...) are set in inventories; they are not role variables.
+skip_list:
+  - var-naming[no-role-prefix]

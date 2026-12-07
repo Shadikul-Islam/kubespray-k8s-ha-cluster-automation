@@ -1,0 +1,7 @@
+# etcd snapshot to the Ansible VM. make backup CLUSTER=<name>
+- name: Take an etcd snapshot
+  hosts: etcd[0]
+  become: true
+  gather_facts: false
+  roles:
+    - role: etcd_backup

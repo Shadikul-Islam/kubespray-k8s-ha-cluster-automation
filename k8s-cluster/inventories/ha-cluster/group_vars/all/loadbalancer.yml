@@ -1,0 +1,20 @@
+# API load balancer (only in inventories with 2+ control-plane nodes; group "lb" in hosts.yml).
+# Ask the network team for: a free IP for the VIP, an unused VRRP router id, and that VRRP (IP protocol 112) is allowed.
+lb_vip: 10.0.0.10
+lb_vip_prefix: 24
+lb_api_fqdn: k8s-api.example.internal
+lb_frontend_port: 8443
+lb_backend_port: 6443
+lb_vrrp_id: 61
+# Optional VRRP password (keepalived "auth_pass", max 8 chars, sent in clear text: it prevents accidents, not attacks).
+# Keep it in an ansible-vault file:  ansible-vault create inventories/<cluster>/group_vars/all/vault.yml  ->  vault_keepalived_auth_pass: "..."
+# keepalived_auth_pass: "{{ vault_keepalived_auth_pass }}"
+
+# Kubespray: the API endpoint is the VIP:frontend port, reached by name; the VIP is in the API certificate.
+# Also create a real DNS record lb_api_fqdn -> lb_vip for clients outside the nodes.
+loadbalancer_apiserver:
+  address: "{{ lb_vip }}"
+  port: "{{ lb_frontend_port }}"
+apiserver_loadbalancer_domain_name: "{{ lb_api_fqdn }}"
+supplementary_addresses_in_ssl_keys:
+  - "{{ lb_vip }}"

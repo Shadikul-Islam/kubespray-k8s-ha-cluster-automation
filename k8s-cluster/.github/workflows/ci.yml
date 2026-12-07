@@ -1,0 +1,61 @@
+name: ci
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: lint + syntax-check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install tools
+        run: pip install -r requirements-dev.txt
+      - name: yamllint
+        run: yamllint --strict .
+      - name: ansible-lint (production profile)
+        run: ansible-lint
+      - name: shellcheck
+        run: shellcheck scripts/*.sh tests/restart/*.sh
+      - name: syntax-check every playbook
+        run: |
+          for p in playbooks/*.yml; do
+            ansible-playbook --syntax-check -i inventories/ha-cluster/hosts.yml "$p"
+          done
+
+  molecule:
+    name: molecule ${{ matrix.scenario }}
+    needs: lint
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [lb, os_baseline]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install tools
+        run: pip install -r requirements-dev.txt
+      - name: molecule test
+        run: molecule test -s ${{ matrix.scenario }}
+        env:
+          PY_COLORS: "1"
+          ANSIBLE_FORCE_COLOR: "1"

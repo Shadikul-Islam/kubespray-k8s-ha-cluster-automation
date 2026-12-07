@@ -1,0 +1,11 @@
+# Settings for `make test` (scripts/cluster-test.sh). It creates TEST namespace, runs the tests, deletes it.
+cluster_test_namespace: cluster-test
+# Images pulled by the test pods (use your registry mirror if the nodes have no internet access).
+cluster_test_image_web: nginx:alpine
+cluster_test_image_tool: busybox:1.36
+# A public name the DNS test resolves from inside a pod.
+cluster_test_external_name: kubernetes.io
+# Seconds each wait may take.
+cluster_test_timeout_sec: 180
+# WARN when a control-plane certificate expires in fewer days than this.
+cluster_test_cert_min_days: 30

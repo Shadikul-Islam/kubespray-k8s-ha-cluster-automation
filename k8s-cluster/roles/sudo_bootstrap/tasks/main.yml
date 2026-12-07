@@ -1,0 +1,15 @@
+- name: Authorize the Ansible VM's SSH key
+  ansible.posix.authorized_key:
+    user: "{{ sudo_bootstrap_user }}"
+    key: "{{ lookup('ansible.builtin.file', sudo_bootstrap_public_key_file | expanduser) }}"
+    state: present
+  when: sudo_bootstrap_public_key_file | length > 0
+
+- name: Allow the automation user to sudo without a password
+  ansible.builtin.copy:
+    dest: "/etc/sudoers.d/90-{{ sudo_bootstrap_user }}-automation"
+    content: "{{ sudo_bootstrap_user }} ALL=(ALL) NOPASSWD: ALL\n"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s

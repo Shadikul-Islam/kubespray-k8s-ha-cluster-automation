@@ -1,0 +1,31 @@
+# After Kubespray: admin kubeconfig on the Ansible VM, versions recorded on the nodes. make kubeconfig CLUSTER=<name>
+- name: Record what built this cluster (read by the upgrade checks)
+  hosts: k8s_cluster
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Create /etc/k8s-ha-cluster
+      ansible.builtin.file:
+        path: /etc/k8s-ha-cluster
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Write release.yml
+      ansible.builtin.copy:
+        dest: /etc/k8s-ha-cluster/release.yml
+        content: |
+          # Written by k8s-ha-cluster playbooks/post-install.yml after a successful build or upgrade.
+          kubespray_version: {{ kubespray_version }}
+          kube_version: "{{ kube_version }}"
+        owner: root
+        group: root
+        mode: "0644"
+
+- name: Admin kubeconfig on the Ansible VM
+  hosts: kube_control_plane[0]
+  become: true
+  gather_facts: false
+  roles:
+    - role: kubeconfig

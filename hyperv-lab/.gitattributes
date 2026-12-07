@@ -1,0 +1,13 @@
+# Shell scripts and config files must keep LF endings (CRLF breaks bash in WSL)
+*.sh       text eol=lf
+*.env      text eol=lf
+*.example  text eol=lf
+*.conf     text eol=lf
+*.sha256   text eol=lf
+*.md       text eol=lf
+# PowerShell runs on Windows; keep it as committed
+*.ps1      text
+# Never diff or merge disk images
+*.vhdx     binary
+*.avhdx    binary
+*.iso      binary

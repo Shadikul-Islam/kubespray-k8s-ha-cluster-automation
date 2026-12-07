@@ -1,0 +1,8 @@
+# First contact with fresh nodes: passwordless sudo (and optionally the SSH key) for the automation user.
+# make bootstrap-sudo CLUSTER=<name>   (asks for the sudo password; ASK_PASS=1 also asks for the SSH password)
+- name: Passwordless sudo for the automation user
+  hosts: all
+  become: true
+  gather_facts: false
+  roles:
+    - role: sudo_bootstrap
