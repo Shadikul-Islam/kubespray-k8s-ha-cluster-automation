@@ -1,6 +1,6 @@
 # How Ansible reaches the nodes. The user needs SSH key login and sudo (make bootstrap-sudo sets both up).
 ansible_user: k8sadmin
-ansible_ssh_private_key_file: ~/.ssh/k8s_cluster
+ansible_ssh_private_key_file: ~/.ssh/k8s_lab
 ansible_ssh_common_args: "-o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
 # Public key that `make bootstrap-sudo` installs for ansible_user (the .pub next to the private key above).
 sudo_bootstrap_public_key_file: "{{ ansible_ssh_private_key_file }}.pub"

@@ -102,6 +102,30 @@ make bootstrap-sudo CLUSTER=ha-cluster
 make ping CLUSTER=ha-cluster               # every node: SUCCESS
 ```
 
+**If it fails with `Permission denied (publickey,...)`:** the nodes accept only SSH keys (password login is off), and the key in `connection.yml` is not on them.
+`bootstrap-sudo` cannot help, because it logs in with the password. This happens on lab VMs (they trust `~/.ssh/k8s_lab`), or after `ssh-keygen` overwrote `~/.ssh/k8s_cluster`.
+Copy the new public key over with a key the nodes already accept, then check:
+
+```bash
+OLD_KEY=~/.ssh/k8s_lab          # a key the nodes already accept (lab VMs: k8s_lab)
+for ip in $(sed -n 's/^ *ansible_host: *//p' inventories/ha-cluster/hosts.yml); do
+  ssh -i "$OLD_KEY" -o IdentitiesOnly=yes k8sadmin@"$ip" \
+    'umask 077; mkdir -p ~/.ssh; cat >> ~/.ssh/authorized_keys' < ~/.ssh/k8s_cluster.pub
+done
+make ping CLUSTER=ha-cluster               # every node: SUCCESS
+```
+
+If sudo is already passwordless on the nodes (lab VMs), `make ping` passing is enough: skip `bootstrap-sudo`.
+If `make ping` fails only on sudo (`Missing sudo password`), the nodes still need the sudoers entry: run `make bootstrap-sudo CLUSTER=ha-cluster`.
+
+Check the fix at any time (safe to re-run, changes nothing); every node must show `SUCCESS`:
+
+```bash
+make ping CLUSTER=ha-cluster
+```
+
+Do not run the `ssh-keygen` line of this step again after the fix: it overwrites `~/.ssh/k8s_cluster` and the nodes reject it again.
+
 ## 6. Preflight (read-only)
 
 Checks the inventory and every node, and changes nothing.

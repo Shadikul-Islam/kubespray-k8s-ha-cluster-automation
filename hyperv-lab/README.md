@@ -278,7 +278,18 @@ With the wrong topology, the script deletes only the VMs whose names match and l
 
 ### 6.1 Prepare (both topologies)
 
-Lists the VMs (`k8s-lab-wk01` = single; `k8s-lab-cp02`/`cp03` = multi master), then allows the script and sets `$lab`.
+The script reads `config/lab.env` even to destroy, and that file is git-ignored, so it is gone after a fresh clone.
+**[WSL]** creates it again if it is missing (same as section 2; an existing file is left as it is), then shows the two folders the destroy deletes from:
+
+```bash
+cd ~/kubespray-k8s-ha-cluster-automation/hyperv-lab
+[ -f config/lab.env ] || cp config/lab.env.example config/lab.env
+win_home="$(powershell.exe -NoProfile -Command '$env:USERPROFILE' | tr -d '\r')"
+sed -i "s#C:\\\\Users\\\\YOUR_USER#${win_home//\\/\\\\}#" config/lab.env
+grep -E '^LAB_(VM_DIR|SEEDS_DIR)=' config/lab.env     # check: C:\Users\<you>\Documents\HyperV\k8s-ha-cluster\...
+```
+
+Then **[PS-Admin]** lists the VMs (`k8s-lab-wk01` = single; `k8s-lab-cp02`/`cp03` = multi master), allows the script and sets `$lab`.
 
 ```powershell
 Get-VM | Select-Object Name, State | Format-Table -AutoSize
@@ -419,6 +430,7 @@ These are problems actually seen in this lab:
 | Seed ISO rebuild has no effect | ISO locked while the VM runs | stop the VM first |
 | New VM cannot write its disk | read-only flag copied from the image | the script clears it |
 | `NET_FAIL` | the VM cannot reach the internet (NAT, DNS or proxy) | on the VM: `ip route`, `cat /etc/resolv.conf`, `curl -v https://yum.oracle.com`; on Windows: `Get-NetNat` |
+| `config\lab.env missing` (also on `-Destroy`) | `lab.env` is git-ignored, so a fresh clone has none | run the [WSL] block of section 2 or 6.1 |
 | SSH warns about a changed host key | rebuilt VM, same IP | the script runs `ssh-keygen -R <ip>`; by hand: the same command |
 
 ## Status
