@@ -1,0 +1,11 @@
+apiVersion: v2
+name: apisix
+description: Apache APISIX API gateway, standalone (no etcd), with its bundled ingress controller (Gateway API)
+type: application
+version: 3.1.0
+appVersion: 3.21.0
+dependencies:
+  - name: apisix
+    version: 3.1.0
+    # Official Apache repo (https://charts.apiseven.com failed with EOF from Helm on 2026-12-08).
+    repository: https://apache.github.io/apisix-helm-chart

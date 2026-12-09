@@ -1,0 +1,12 @@
+# Kubespray Cilium overrides (names as in Kubespray's inventory/sample/group_vars/k8s_cluster/k8s-net-cilium.yml).
+# Cilium replaces kube-proxy: it handles Services in eBPF, and kubeadm does not install kube-proxy (also not on upgrade).
+# This takes effect only when a cluster is created. A built cluster cannot be switched in place: make reset, then make cluster.
+cilium_kube_proxy_replacement: true
+# Skips the node work that exists only for kube-proxy (IPVS modules, ipvsadm, strict ARP checks).
+kube_proxy_remove: true
+# LoadBalancer IPs are announced by MetalLB (L2 mode, see group_vars/all/ingress-lb.yml); Cilium's own L2 announcements are beta.
+cilium_l2announcements: false
+# Hubble flow logs for `hubble observe` (in the cilium-agent pods; Kubespray also deploys hubble-relay with this switch).
+# The web UI is off: nothing needs it yet, and it would be one more Deployment to run. Hubble metrics stay off (Kubespray default).
+cilium_enable_hubble: true
+cilium_enable_hubble_ui: false

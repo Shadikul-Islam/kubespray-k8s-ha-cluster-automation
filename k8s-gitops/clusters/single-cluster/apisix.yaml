@@ -1,0 +1,17 @@
+apisix:
+  # One worker: one gateway pod. A restart of that pod or of its worker is downtime; the PDB would only block the
+  # drain of the one worker (there is nowhere to move the pod), so it is off.
+  replicaCount: 1
+  podDisruptionBudget:
+    enabled: false
+  service:
+    annotations:
+      # The fixed gateway IP: the first address of ingressLbRange in clusters/single-cluster/metallb-config.yaml
+      # (= ingress_lb_range in the infra inventory). Point DNS (*.apps...) at it.
+      metallb.io/loadBalancerIPs: 192.168.50.200
+  ingress-controller:
+    # The address the controller writes into the Gateway status (ADDRESS column; later read by external-dns).
+    # Controller 2.2.0 takes it only from here (publishService fills Ingress status only). Same IP as above.
+    gatewayProxy:
+      statusAddress:
+        - 192.168.50.200

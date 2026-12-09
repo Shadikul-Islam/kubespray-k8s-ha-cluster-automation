@@ -1,0 +1,2 @@
+# Addresses of the "ingress" pool, "first-last". Set per cluster in clusters/<cluster>/metallb-config.yaml.
+ingressLbRange: ""

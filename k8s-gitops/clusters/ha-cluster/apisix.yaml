@@ -1,0 +1,17 @@
+apisix:
+  # One gateway pod per worker (3 workers). The PDB (values.yaml) lets a drain evict one at a time.
+  replicaCount: 3
+  service:
+    annotations:
+      # The fixed gateway IP: the first address of ingressLbRange in clusters/ha-cluster/metallb-config.yaml
+      # (= ingress_lb_range in the infra inventory). Point DNS (*.apps...) at it.
+      metallb.io/loadBalancerIPs: 10.0.0.200
+  ingress-controller:
+    # The address the controller writes into the Gateway status (ADDRESS column; later read by external-dns).
+    # Controller 2.2.0 takes it only from here (publishService fills Ingress status only). Same IP as above.
+    gatewayProxy:
+      statusAddress:
+        - 10.0.0.200
+    deployment:
+      # A standby controller takes over by leader election (lease 15s) when the active one or its worker fails.
+      replicas: 2

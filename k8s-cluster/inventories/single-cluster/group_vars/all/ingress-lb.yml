@@ -1,0 +1,7 @@
+# LoadBalancer IPs for in-cluster Services such as the API gateway. MetalLB (L2 mode, installed from the platform repo)
+# hands them out and answers ARP for them from one node, so every address must be free on the nodes' subnet.
+# Ask the network team for a range of free IPs on the nodes' subnet, outside every DHCP scope and not used by any machine.
+# Lab: the Hyper-V internal switch has no DHCP; nodes use .11-.13 and .21, the gateway is .1, the ha lab VIP is .10.
+# Format "first-last" (IPv4). make preflight checks it: first <= last, inside the nodes' subnet, and no node ip,
+# lb_vip, kube_pods_subnet or kube_service_addresses inside it.
+ingress_lb_range: 192.168.50.200-192.168.50.220

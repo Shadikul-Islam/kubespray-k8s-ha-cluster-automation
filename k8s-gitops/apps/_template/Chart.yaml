@@ -1,0 +1,10 @@
+apiVersion: v2
+# Copy this folder to apps/<app-name>/ and set name to <app-name> (README.md "Add an app").
+name: _template
+description: "Skeleton of an app: the shared service chart plus the app's own values"
+type: application
+version: 0.1.0
+dependencies:
+  - name: service
+    version: 0.1.0
+    repository: file://../../charts/service

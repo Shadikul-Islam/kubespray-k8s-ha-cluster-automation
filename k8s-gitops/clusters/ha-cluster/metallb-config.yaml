@@ -1,0 +1,3 @@
+# Must equal ingress_lb_range in the infra repo: k8s-cluster/inventories/ha-cluster/group_vars/all/ingress-lb.yml
+# (make preflight checks that range against the nodes). Change both together.
+ingressLbRange: 10.0.0.200-10.0.0.220

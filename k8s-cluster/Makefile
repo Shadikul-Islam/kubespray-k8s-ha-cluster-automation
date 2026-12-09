@@ -26,6 +26,8 @@ VERSIONS_FILE := $(INV_DIR)/group_vars/all/versions.yml
 yaml_scalar    = $(shell sed -n -E 's/^$(1):[[:space:]]*"?([^"#[:space:]]+)"?.*/\1/p' $(VERSIONS_FILE) 2>/dev/null)
 KUBESPRAY_VERSION := $(call yaml_scalar,kubespray_version)
 KUBE_VERSION      := $(call yaml_scalar,kube_version)
+HELM_VERSION      := $(call yaml_scalar,helm_client_version)
+HELM_DIFF_VERSION := $(call yaml_scalar,helm_diff_version)
 KUBESPRAY_DIR := $(CACHE)/kubespray-$(KUBESPRAY_VERSION)
 VENV          := $(CACHE)/venv-$(KUBESPRAY_VERSION)
 DEV_VENV      := $(CACHE)/venv-dev
@@ -55,8 +57,8 @@ help: ## Show this help
 	@printf '\nClusters (inventories/): %s\n' "$$(ls -m inventories)"
 
 # ---- Ansible VM -------------------------------------------------------------------------------------------
-bootstrap: _cluster ## Ansible VM: OS packages, Kubespray checkout + venv, kubectl (versions from the inventory)
-	$(ROOT)/scripts/bootstrap-ansible-vm.sh "$(KUBESPRAY_VERSION)" "$(KUBE_VERSION)" "$(CACHE)"
+bootstrap: _cluster ## Ansible VM: OS packages, Kubespray checkout + venv, kubectl, Helm + helm-diff (versions from the inventory)
+	$(ROOT)/scripts/bootstrap-ansible-vm.sh "$(KUBESPRAY_VERSION)" "$(KUBE_VERSION)" "$(CACHE)" "$(HELM_VERSION)" "$(HELM_DIFF_VERSION)"
 
 lint: export PATH := $(DEV_VENV)/bin:$(PATH)
 lint: ## yamllint, ansible-lint (production profile), shellcheck, syntax-check of every playbook

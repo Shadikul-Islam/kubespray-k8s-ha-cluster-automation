@@ -1,0 +1,25 @@
+# The one shared entry point: HTTPRoutes in any namespace attach to it with parentRefs: [{name: apisix, namespace: apisix}].
+# HTTP only for now. TLS comes later with cert-manager: add a second listener (name https, protocol HTTPS, port 443,
+# tls.certificateRefs to a Secret) here; existing HTTPRoutes without sectionName then attach to both listeners.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: apisix
+  namespace: {{ .Release.Namespace }}
+spec:
+  gatewayClassName: apisix
+  listeners:
+    - name: http
+      protocol: HTTP
+      # The Service port of apisix-gateway (APISIX itself listens on 9080 behind it).
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: All
+  # Links this Gateway to the APISIX pods it configures: the GatewayProxy that the apisix chart creates
+  # (<release>-config, with the Admin API Service and the admin key Secret).
+  infrastructure:
+    parametersRef:
+      group: apisix.apache.org
+      kind: GatewayProxy
+      name: apisix-config

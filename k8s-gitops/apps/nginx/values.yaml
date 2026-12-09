@@ -1,0 +1,8 @@
+image:
+  repository: nginxinc/nginx-unprivileged
+port: 8080
+healthPath: /
+route:
+  paths:
+    - /api/nginx/v2
+  stripPrefix: true

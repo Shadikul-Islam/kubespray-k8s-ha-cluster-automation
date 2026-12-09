@@ -1,6 +1,11 @@
-# The two versions of this cluster. `make bootstrap` checks out kubespray_version into .cache/.
+# The versions of this cluster and its Ansible VM tools. `make bootstrap` checks out kubespray_version into .cache/.
 # kube_version: no leading "v"; must be one Kubespray supports (v2.32.0: 1.34.0 - 1.36.4).
 # Upgrade: raise kube_version by one minor (and kubespray_version by one tag if needed), then make bootstrap + make upgrade.
 # Rehearse every version step on a staging cluster first.
 kubespray_version: v2.32.0
 kube_version: "1.36.4"
+
+# Helm on the Ansible VM only (never on the nodes), for the platform repo; no leading "v". make bootstrap installs both.
+# Not named helm_version: that is Kubespray's variable for Helm on the nodes, and its checksum table has no Helm 4.
+helm_client_version: "4.3.3"
+helm_diff_version: "3.15.16"

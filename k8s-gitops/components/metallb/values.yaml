@@ -1,0 +1,18 @@
+# Only what differs from the chart defaults (helm show values metallb --repo https://metallb.github.io/metallb --version 0.16.2).
+metallb:
+  # L2 only: there is no BGP router to peer with. Since 0.16 the chart turns on its frr-k8s (BGP) sub-chart by default.
+  frrk8s:
+    enabled: false
+  controller:
+    affinity: &workers-only
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: node-role.kubernetes.io/control-plane
+                  operator: DoesNotExist
+  speaker:
+    # The control-plane nodes hold the API VIP (keepalived) and must never answer ARP for a MetalLB IP:
+    # no speaker runs there. (The L2Advertisement in metallb-config also names only workers.)
+    tolerateMaster: false
+    affinity: *workers-only

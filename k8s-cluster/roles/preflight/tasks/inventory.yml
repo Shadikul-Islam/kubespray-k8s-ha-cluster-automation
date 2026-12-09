@@ -93,3 +93,44 @@
     fail_msg: "1 control-plane node: leave group lb empty and do not define loadbalancer_apiserver (no VIP is used)."
     quiet: true
   when: groups['kube_control_plane'] | length == 1
+
+# MetalLB hands these addresses to LoadBalancer Services and answers ARP for them: a clash breaks the other machine.
+# The "inside the nodes' subnet" part needs node facts: node.yml checks it.
+- name: Ingress LoadBalancer range is well-formed
+  vars:
+    preflight_lb_bounds: "{{ (ingress_lb_range | string).split('-') }}"
+  ansible.builtin.assert:
+    that:
+      - preflight_lb_bounds | length == 2
+      - preflight_lb_bounds[0] is ansible.utils.ipv4_address
+      - preflight_lb_bounds[1] is ansible.utils.ipv4_address
+      - preflight_lb_bounds[0] | ansible.utils.ipaddr('int') <= preflight_lb_bounds[1] | ansible.utils.ipaddr('int')
+    fail_msg: >-
+      ingress_lb_range must be "first-last" with two IPv4 addresses and first <= last, like 192.168.50.200-192.168.50.220.
+      Found {{ ingress_lb_range }}.
+    quiet: true
+  when: ingress_lb_range is defined
+
+- name: Ingress LoadBalancer range overlaps no node, VIP, pod or service address
+  vars:
+    preflight_lb_first: "{{ ingress_lb_range.split('-')[0] | ansible.utils.ipaddr('int') }}"
+    preflight_lb_last: "{{ ingress_lb_range.split('-')[1] | ansible.utils.ipaddr('int') }}"
+    preflight_lb_taken: >-
+      {{ groups['k8s_cluster'] | map('extract', hostvars, 'ip') | list + ([lb_vip] if lb_vip is defined else []) }}
+    preflight_lb_clashes: >-
+      {{ preflight_lb_taken | map('ansible.utils.ipaddr', 'int')
+         | select('ge', preflight_lb_first | int) | select('le', preflight_lb_last | int) | list }}
+  ansible.builtin.assert:
+    that:
+      - preflight_lb_clashes | length == 0
+      # two ranges overlap when each one starts before the other ends
+      - not (kube_pods_subnet | ansible.utils.ipaddr('network') | ansible.utils.ipaddr('int') <= preflight_lb_last | int
+             and kube_pods_subnet | ansible.utils.ipaddr('broadcast') | ansible.utils.ipaddr('int') >= preflight_lb_first | int)
+      - not (kube_service_addresses | ansible.utils.ipaddr('network') | ansible.utils.ipaddr('int') <= preflight_lb_last | int
+             and kube_service_addresses | ansible.utils.ipaddr('broadcast') | ansible.utils.ipaddr('int') >= preflight_lb_first | int)
+    fail_msg: >-
+      ingress_lb_range {{ ingress_lb_range }} must not contain a node ip or lb_vip
+      ({{ preflight_lb_taken | join(', ') }}) and must not overlap kube_pods_subnet {{ kube_pods_subnet }} or
+      kube_service_addresses {{ kube_service_addresses }}. Ask the network team for a free range on the nodes' subnet.
+    quiet: true
+  when: ingress_lb_range is defined

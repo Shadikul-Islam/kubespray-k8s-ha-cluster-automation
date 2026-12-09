@@ -55,6 +55,18 @@
     quiet: true
   when: inventory_hostname in groups.get('lb', [])
 
+# MetalLB L2 answers ARP for these addresses from one node, so the whole range must be on every node's own subnet.
+- name: Ingress LoadBalancer range is in this node's subnet
+  ansible.builtin.assert:
+    that:
+      - ingress_lb_range.split('-')[0] is ansible.utils.in_network(preflight_node_network)
+      - ingress_lb_range.split('-')[1] is ansible.utils.in_network(preflight_node_network)
+    fail_msg: >-
+      {{ inventory_hostname }}: ingress_lb_range {{ ingress_lb_range }} is not inside its network {{ preflight_node_network }};
+      MetalLB (L2) can only announce addresses on the nodes' own subnet.
+    quiet: true
+  when: ingress_lb_range is defined
+
 - name: Read time sync state
   ansible.builtin.command: timedatectl show --property=NTPSynchronized --value
   register: preflight_ntp

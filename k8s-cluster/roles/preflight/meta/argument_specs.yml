@@ -5,9 +5,10 @@ argument_specs:
       - Changes nothing (only reads facts, files and command output). Fails early with a message that says what to fix.
       - "Inventory - versions present and supported by the pinned Kubespray checkout; odd control-plane/etcd count;
         group consistency; unique names and addresses; non-overlapping CIDRs; load-balancer settings present exactly when
-        there are 2+ control-plane nodes."
+        there are 2+ control-plane nodes; O(ingress_lb_range) (when set) is first <= last and holds no node ip, lb_vip,
+        pod or service address."
       - "Nodes - Oracle Linux 9; inventory ip present on a NIC; vCPU/RAM/free /var; node subnet vs pod/service CIDRs;
-        VIP inside the lb hosts' subnet; time synchronised; registry reachable."
+        VIP inside the lb hosts' subnet; O(ingress_lb_range) inside every node's subnet; time synchronised; registry reachable."
       - "Across nodes - same OS release; unique machine-id, product_uuid, MAC; VIP free (or already held by one of our lb hosts)."
       - "Upgrade (O(preflight_upgrade)) - target Kubernetes at most one minor ahead, Kubespray at most one minor tag ahead."
       - Inventory checks were run locally against the shipped inventories and deliberately broken copies; node checks are untested on real nodes.
@@ -59,3 +60,8 @@ argument_specs:
         type: bool
         default: false
         description: Also run the upgrade gate (set by make upgrade).
+      ingress_lb_range:
+        type: str
+        description:
+          - Inventory value (group_vars/all/ingress-lb.yml), not a role default. MetalLB LoadBalancer IPs as "first-last".
+          - Unset = no check.

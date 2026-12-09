@@ -1,0 +1,13 @@
+# Only what differs from the defaults in charts/service/templates/_defaults.tpl. Example values: replace them.
+image:
+  repository: registry.example.com/shop/orders    # your registry/team/app; the tag is set per cluster
+  tag: "0.0.0"                                    # placeholder: the real tag goes in clusters/<cluster>/<app>.yaml
+port: 8080
+healthPath: /healthz
+route:
+  paths:
+    - /api/orders
+# env:
+#   LOG_LEVEL: info
+# envFromSecrets:
+#   - orders-db            # Secret in this namespace (secrets/README.md)

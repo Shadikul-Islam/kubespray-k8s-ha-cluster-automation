@@ -1,0 +1,12 @@
+# Upstream charts fetched by `helm dependency build` from Chart.lock (pinned there; never committed)
+components/*/charts/*.tgz
+
+# Credentials that must never be committed (Secrets are created in the cluster, not stored here)
+*.kubeconfig
+*.pem
+*.key
+
+# Editor
+.vscode/
+.idea/
+apps/*/charts/

@@ -1,0 +1,10 @@
+apiVersion: v2
+name: metallb
+description: MetalLB in L2 mode (official chart), LoadBalancer IPs for in-cluster Services
+type: application
+version: 0.16.2
+appVersion: v0.16.2
+dependencies:
+  - name: metallb
+    version: 0.16.2
+    repository: https://metallb.github.io/metallb

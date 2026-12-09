@@ -1,0 +1,5 @@
+apiVersion: v2
+name: apisix-gateway
+description: "GatewayClass and Gateway for APISIX (needs the apisix component: its GatewayProxy apisix-config and the Gateway API CRDs)"
+type: application
+version: 0.1.0

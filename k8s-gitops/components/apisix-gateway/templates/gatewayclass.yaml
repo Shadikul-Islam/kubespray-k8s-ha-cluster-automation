@@ -1,0 +1,8 @@
+# The apisix chart creates an IngressClass but no GatewayClass. A GatewayClass is cluster-wide: one per controller.
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: apisix
+spec:
+  # The controller's controllerName (ingress-controller.config.controllerName, chart default).
+  controllerName: apisix.apache.org/apisix-ingress-controller

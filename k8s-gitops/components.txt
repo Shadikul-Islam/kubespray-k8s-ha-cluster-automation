@@ -1,0 +1,8 @@
+# Deploy order for make deploy-all: one component per line, "<name> <namespace>".
+# The name is the folder in components/ (platform) or apps/ (apps) and the Helm release name; later the Argo CD Application name and sync wave order.
+metallb metallb-system
+metallb-config metallb-system
+apisix apisix
+apisix-gateway apisix
+nginx web
+# Apps (apps/<name>, see README.md "Add an app"): one line each, after everything above.

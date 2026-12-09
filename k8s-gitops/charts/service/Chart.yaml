@@ -1,0 +1,5 @@
+apiVersion: v2
+name: service
+description: Library chart for a stateless HTTP service behind the APISIX Gateway (Deployment, Service, ServiceAccount, PDB, HTTPRoute)
+type: library
+version: 0.1.0

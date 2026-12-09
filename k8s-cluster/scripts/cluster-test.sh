@@ -32,6 +32,7 @@ cluster_test_facts:
   HA: "{{ 'true' if groups.get('lb', []) | length > 0 else 'false' }}"
   EXPECT_VERSION: "v{{ kube_version }}"
   KUBE_NETWORK_PLUGIN: "{{ kube_network_plugin | default('calico') }}"
+  CILIUM_KPR: "{{ 'true' if cilium_kube_proxy_replacement | default(false) | bool else 'false' }}"
   API_URL: >-
     {{ 'https://' ~ lb_vip ~ ':' ~ lb_frontend_port if groups.get('lb', []) | length > 0
        else 'https://' ~ ip ~ ':' ~ (kube_apiserver_port | default(6443)) }}
@@ -160,6 +161,27 @@ t_cilium() {
   return "$rc"
 }
 
+t_kube_proxy_replacement() {
+  [ "$KUBE_NETWORK_PLUGIN" = cilium ] && [ "$CILIUM_KPR" = true ] \
+    || { echo "inventory: kube_network_plugin=$KUBE_NETWORK_PLUGIN cilium_kube_proxy_replacement=$CILIUM_KPR"; return "$SKIP"; }
+  local pods p line ds rc=$PASS
+  pods="$(k -n kube-system get pods -l k8s-app=cilium -o name)"
+  [ -n "$pods" ] || { echo "no cilium agent pods found"; return "$FAIL"; }
+  for p in $pods; do
+    line="$(k -n kube-system exec "$p" -c cilium-agent -- cilium-dbg status 2>&1 | grep -E '^KubeProxyReplacement:')"
+    echo "$p ${line:-KubeProxyReplacement: not reported}"
+    [[ $line =~ ^KubeProxyReplacement:[[:space:]]+True ]] || rc=$FAIL
+  done
+  # --ignore-not-found: "absent" prints nothing, while an API error still fails the test
+  ds="$(k -n kube-system get daemonset kube-proxy --ignore-not-found -o name)" || return "$FAIL"
+  if [ -n "$ds" ]; then
+    echo "kube-proxy DaemonSet exists: this cluster was built with kube-proxy (rebuild it: make reset, then make cluster)"; rc=$FAIL
+  else
+    echo "no kube-proxy DaemonSet"
+  fi
+  return "$rc"
+}
+
 t_workload() {
   local n port ip code rc=$PASS
   n="$(node_names | grep -c .)"
@@ -185,7 +207,7 @@ t_workload() {
   return "$rc"
 }
 
-need_workload() { [ -f "$WORK/workload-ready" ] || { echo "test workload is not running (see test 7)"; return 1; }; }
+need_workload() { [ -f "$WORK/workload-ready" ] || { echo "test workload is not running (see test 8)"; return 1; }; }
 
 t_pod_network() {
   need_workload || return "$FAIL"
@@ -315,15 +337,16 @@ main() {
   run 4  "etcd members, leader, health"        t_etcd
   run 5  "HAProxy, keepalived, VIP"            t_loadbalancer
   run 6  "Cilium agents and node health"       t_cilium
-  run 7  "Deployment and NodePort"             t_workload
-  run 8  "Pod-to-pod and Service traffic"      t_pod_network
-  run 9  "Cluster DNS and external DNS"        t_dns
-  run 10 "NetworkPolicy deny and allow"        t_netpol
-  run 11 "StorageClass"                        t_storage
-  run 12 "IngressClass"                        t_ingress
-  run 13 "Metrics API"                         t_metrics
-  run 14 "Certificate expiry"                  t_certs
-  run 15 "Secret encryption and audit log"     t_security
+  run 7  "Cilium kube-proxy replacement"       t_kube_proxy_replacement
+  run 8  "Deployment and NodePort"             t_workload
+  run 9  "Pod-to-pod and Service traffic"      t_pod_network
+  run 10 "Cluster DNS and external DNS"        t_dns
+  run 11 "NetworkPolicy deny and allow"        t_netpol
+  run 12 "StorageClass"                        t_storage
+  run 13 "IngressClass"                        t_ingress
+  run 14 "Metrics API"                         t_metrics
+  run 15 "Certificate expiry"                  t_certs
+  run 16 "Secret encryption and audit log"     t_security
   echo; echo "=================== SUMMARY ==================="
   printf '%s\n' "${SUMMARY[@]}"
   echo "failed: $FAILED of ${#SUMMARY[@]}"

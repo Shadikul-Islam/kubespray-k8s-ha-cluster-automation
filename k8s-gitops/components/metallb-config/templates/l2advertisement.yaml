@@ -1,0 +1,13 @@
+# Workers only: the control-plane nodes hold the API VIP (keepalived) and must never answer ARP for a pool address.
+apiVersion: metallb.io/v1beta1
+kind: L2Advertisement
+metadata:
+  name: ingress
+  namespace: {{ .Release.Namespace }}
+spec:
+  ipAddressPools:
+    - ingress
+  nodeSelectors:
+    - matchExpressions:
+        - key: node-role.kubernetes.io/control-plane
+          operator: DoesNotExist

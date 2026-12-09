@@ -1,0 +1,11 @@
+# Services get an address from this pool only when they ask for it (annotation metallb.io/address-pool: ingress),
+# so a stray type: LoadBalancer Service cannot take one of the few addresses.
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: ingress
+  namespace: {{ .Release.Namespace }}
+spec:
+  addresses:
+    - {{ required "ingressLbRange is required: set it in clusters/<cluster>/metallb-config.yaml" .Values.ingressLbRange | quote }}
+  autoAssign: false

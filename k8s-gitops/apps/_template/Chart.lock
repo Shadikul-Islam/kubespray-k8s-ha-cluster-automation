@@ -1,0 +1,6 @@
+dependencies:
+- name: service
+  repository: file://../../charts/service
+  version: 0.1.0
+digest: sha256:698226959cfd26ea2a8e49e9c69c893e4b2ecc14937aec2fac8375ba073edce5
+generated: "2026-12-09T11:01:29.49078107+06:00"

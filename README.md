@@ -5,6 +5,7 @@ Production-grade Kubernetes on Oracle Linux 9 with [Kubespray](https://github.co
 | Folder | What it holds |
 |---|---|
 | [k8s-cluster/](k8s-cluster/) | Ansible inventories, roles, playbooks and the `Makefile` that build and operate the clusters |
+| [k8s-gitops/](k8s-gitops/) | What runs inside the clusters (MetalLB, the APISIX API gateway): one Helm chart per component and a `Makefile`; Argo CD will read it later |
 | [hyperv-lab/](hyperv-lab/) | PowerShell and bash scripts that create and destroy the Oracle Linux 9 test VMs on Windows Hyper-V |
 
 ## Where to start

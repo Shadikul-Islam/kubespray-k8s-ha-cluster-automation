@@ -1,0 +1,9 @@
+apiVersion: v2
+name: nginx
+description: "nginx welcome page at /api/nginx/v2 (the worked example of README.md Add an app)"
+type: application
+version: 0.1.0
+dependencies:
+  - name: service
+    version: 0.1.0
+    repository: file://../../charts/service

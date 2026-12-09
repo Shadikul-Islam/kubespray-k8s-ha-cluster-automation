@@ -1,0 +1,5 @@
+apiVersion: v2
+name: metallb-config
+description: MetalLB address pool and L2 announcement (needs the metallb component, its CRDs and webhook)
+type: application
+version: 0.1.0
