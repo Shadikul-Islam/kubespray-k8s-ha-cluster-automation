@@ -8,6 +8,8 @@ port: 8080                  # the port the container listens on
 healthPath: /healthz        # readiness and liveness: HTTP GET on `port`
 env: {}                     # plain variables: NAME: value
 envFromSecrets: []          # names of Secrets whose keys become variables (ExternalSecret-created later)
+volumes: []                 # extra pod volumes, e.g. a ConfigMap of the app's own templates/
+volumeMounts: []            # their mounts into the container (the root filesystem stays read-only)
 resources:                  # starting point: measure, then adjust. No CPU limit; a memory limit.
   requests:
     cpu: 100m

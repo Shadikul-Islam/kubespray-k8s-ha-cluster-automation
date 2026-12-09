@@ -1,0 +1,17 @@
+# A line of text above the stock nginx page, so a visitor sees what this is. Edit the text, make deploy, then
+# kubectl -n web rollout restart deploy/nginx (a changed ConfigMap alone does not restart the pods).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-banner
+data:
+  default.conf: |
+    server {
+      listen 8080;
+      location / {
+        root /usr/share/nginx/html;
+        index index.html;
+        sub_filter '<body>' '<body><div style="background:#fff3cd;border:2px solid #e0a800;padding:14px 18px;margin:40px 0 24px -60px;max-width:35em;text-align:center;box-sizing:border-box;font-family:sans-serif"><b>Test App:</b> this page is served by nginx through the APISIX gateway using MetalLB at /api/nginx/v2</div>';
+        sub_filter_once on;
+      }
+    }

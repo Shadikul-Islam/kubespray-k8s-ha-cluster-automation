@@ -79,7 +79,13 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            {{- with $v.volumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
       volumes:
         - name: tmp
           emptyDir: {}
+        {{- with $v.volumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
 {{- end }}
